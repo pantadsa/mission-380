@@ -101,7 +101,7 @@ async function activate(u){
  window.missionAccount=Object.freeze({displayName:u.displayName||(u.email===ownerEmail?'Aashish Pant':'Student'),legacyOwner:u.email===ownerEmail});controls();login.disabled=true;submit.disabled=true;
  window.classroomRestore?.();
  document.querySelector('#account').textContent=u.email;
- const script=document.createElement('script');script.src='/tracker.js?v=accounts2';
+ const script=document.createElement('script');script.src='/tracker.js?v=obsidian1';
  script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false;document.title='Mission 3.80 · Academic workspace'};
  script.onerror=()=>{message('Unable to load your workspace. Reload to retry.','error')};document.body.append(script);
 }
