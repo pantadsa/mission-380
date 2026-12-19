@@ -1,25 +1,29 @@
-/* The immersive view is independent of the normal Study Session layout. */
+/* Midnight Forest cinema mode — entirely scoped to the fullscreen presentation. */
 body.m380-flip-open { overflow: hidden; }
 #mission-flip-clock[hidden],
 #mission-flip-clock [hidden] { display: none !important; }
 #mission-flip-clock, #mission-flip-clock:fullscreen {
+  --flip-mint: #91ddba;
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   z-index: 2147483647;
   isolation: isolate;
   display: block;
   overflow: hidden;
-  background: #000;
-  color: #e9e9e9;
-  font: 14px/1.4 Inter, system-ui, sans-serif;
+  background: radial-gradient(ellipse at 50% 47%, rgba(20, 61, 40, .18) 0%, rgba(12, 38, 24, .08) 36%, transparent 69%), #050706;
+  color: #f2f5f3;
+  font: 14px/1.4 Inter, "Segoe UI", system-ui, sans-serif;
   outline: none;
   color-scheme: dark;
   touch-action: manipulation;
+  animation: m380-cinema-enter 420ms ease-out both;
 }
-#mission-flip-clock::backdrop { background: #000; }
+#mission-flip-clock::backdrop { background: #050706; }
 #mission-flip-clock.is-idle { cursor: none; }
+@keyframes m380-cinema-enter { from { opacity: 0; } to { opacity: 1; } }
 #mission-flip-clock .m380-flip-center {
   position: absolute;
   top: 50%;
@@ -28,32 +32,58 @@ body.m380-flip-open { overflow: hidden; }
   width: max-content;
   max-width: 96%;
 }
+#mission-flip-clock .m380-flip-brand {
+  position: absolute;
+  bottom: calc(100% + clamp(26px, 5vh, 64px));
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+}
+#mission-flip-clock .m380-flip-wordmark {
+  font-size: clamp(13px, 1.35vw, 19px);
+  font-weight: 700;
+  letter-spacing: .22em;
+  color: #e4ebe7;
+}
+#mission-flip-clock .m380-flip-wordmark > span { color: #91ddba; }
+#mission-flip-clock .m380-flip-mode {
+  font-size: 10px;
+  font-weight: 550;
+  letter-spacing: .36em;
+  color: #87948c;
+}
 #mission-flip-clock .m380-flip-digits {
-  --digit-width: min(19vw, 30vh, 228px);
+  --digit-width: min(19.7vw, 29vh, 300px);
   --card-height: calc(var(--digit-width) * 1.2);
-  --digit-gap: calc(var(--digit-width) * .055);
-  --outer-gap: calc(var(--digit-width) * .12);
-  --radius: calc(var(--digit-width) * .065);
+  --digit-gap: calc(var(--digit-width) * .047);
+  --outer-gap: calc(var(--digit-width) * .115);
+  --radius: calc(var(--digit-width) * .058);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--outer-gap);
   font-family: Arial, Helvetica, sans-serif;
-  font-weight: 700;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
   user-select: none;
+  -webkit-user-select: none;
 }
-#mission-flip-clock .m380-flip-digits.with-hours { --digit-width: min(13vw, 27vh, 184px); }
+#mission-flip-clock .m380-flip-digits.with-hours { --digit-width: min(13.55vw, 27vh, 240px); }
 #mission-flip-clock .m380-flip-pair { display: flex; gap: var(--digit-gap); }
 #mission-flip-clock .m380-flip-card {
   position: relative;
   display: block;
+  flex: none;
   width: var(--digit-width);
   height: var(--card-height);
   border-radius: var(--radius);
-  background: #202020;
-  box-shadow: 0 4px 10px #0009, 0 1px 0 #353535 inset, 0 0 0 1px #292929;
-  perspective: calc(var(--digit-width) * 4);
+  background: #151c18;
+  box-shadow: 0 0 0 1px #28352e, 0 2px 0 #0c100e, 0 4px 0 #202923, 0 13px 28px #000a, 0 0 36px #1b5d3617;
+  perspective: calc(var(--digit-width) * 3.6);
 }
 #mission-flip-clock .m380-face {
   position: absolute;
@@ -62,19 +92,21 @@ body.m380-flip-open { overflow: hidden; }
   height: 50%;
   overflow: hidden;
   backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 #mission-flip-clock .m380-face.upper {
   top: 0;
   border-radius: var(--radius) var(--radius) 0 0;
-  background: linear-gradient(180deg,#282828,#1e1e1e);
-  color: #dedede;
-  box-shadow: inset 0 1px 0 #ffffff0c;
+  background: linear-gradient(150deg, #222d27 0%, #1c2420 37%, #141a17 100%);
+  color: #e4eae6;
+  box-shadow: inset 0 1px 0 #b7dbbf24;
 }
 #mission-flip-clock .m380-face.lower {
   bottom: 0;
   border-radius: 0 0 var(--radius) var(--radius);
-  background: linear-gradient(180deg,#181818,#232323);
-  color: #f1f1f1;
+  background: linear-gradient(170deg, #111814 0%, #18201b 72%, #1b251f 100%);
+  color: #f5f8f5;
+  box-shadow: inset 0 -1px 0 #afccba0e;
 }
 #mission-flip-clock .m380-face > span {
   position: absolute;
@@ -83,9 +115,11 @@ body.m380-flip-open { overflow: hidden; }
   height: var(--card-height);
   display: grid;
   place-items: center;
-  font-size: calc(var(--digit-width) * 1.27);
+  font-size: calc(var(--digit-width) * 1.3);
   line-height: 1;
   letter-spacing: -.035em;
+  text-shadow: 0 1px 2px #0007;
+  -webkit-font-smoothing: antialiased;
 }
 #mission-flip-clock .m380-face.upper > span { top: 0; }
 #mission-flip-clock .m380-face.lower > span { bottom: 0; }
@@ -96,62 +130,79 @@ body.m380-flip-open { overflow: hidden; }
   top: 50%;
   left: 0;
   right: 0;
-  height: max(1px, calc(var(--digit-width) * .012));
+  height: max(1px, calc(var(--digit-width) * .013));
   transform: translateY(-50%);
-  background: #060606;
-  box-shadow: 0 -1px 0 #ffffff0b;
+  background: #080d0a;
+  box-shadow: 0 -1px 0 #adcbb415, 0 1px 0 #0006;
   pointer-events: none;
 }
 #mission-flip-clock .m380-leaf.upper {
   z-index: 3;
   transform-origin: bottom center;
-  animation: m380-flip-top 260ms ease-in forwards;
+  will-change: transform;
+  animation: m380-flip-top 230ms cubic-bezier(.45,.06,.85,.42) forwards;
 }
 #mission-flip-clock .m380-leaf.lower {
   z-index: 4;
   transform-origin: top center;
   transform: rotateX(90deg);
-  animation: m380-flip-bottom 310ms 260ms cubic-bezier(.12,.75,.25,1) forwards;
+  will-change: transform;
+  animation: m380-flip-bottom 300ms 230ms cubic-bezier(.17,.7,.22,1) forwards;
 }
-@keyframes m380-flip-top { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
-@keyframes m380-flip-bottom { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
+@keyframes m380-flip-top {
+  from { transform: rotateX(0); filter: brightness(1); }
+  to { transform: rotateX(-90deg); filter: brightness(.67); }
+}
+@keyframes m380-flip-bottom {
+  from { transform: rotateX(90deg); filter: brightness(.64); }
+  to { transform: rotateX(0); filter: brightness(1); }
+}
 #mission-flip-clock .m380-flip-colon {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: calc(var(--digit-width) * .22);
-  width: calc(var(--digit-width) * .11);
+  gap: calc(var(--digit-width) * .24);
+  width: calc(var(--digit-width) * .105);
   flex: none;
 }
 #mission-flip-clock .m380-flip-colon::before,
 #mission-flip-clock .m380-flip-colon::after {
   content: '';
-  width: calc(var(--digit-width) * .085);
+  width: calc(var(--digit-width) * .069);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #9b9b9b;
+  background: #9eaaa2;
+  box-shadow: 0 0 12px #83d6a626;
 }
 #mission-flip-clock .m380-flip-info {
   position: absolute;
-  top: calc(100% + clamp(18px, 3.8vh, 36px));
-  width: 100%;
+  top: calc(100% + clamp(25px, 4.7vh, 50px));
+  left: 0;
+  right: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
+  gap: 11px;
   text-align: center;
 }
 #mission-flip-clock .m380-flip-subject {
-  font-size: clamp(17px, 2.2vw, 25px);
-  font-weight: 550;
-  letter-spacing: -.02em;
+  font-size: clamp(16px, 1.6vw, 23px);
+  font-weight: 650;
+  letter-spacing: .14em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: #e6ece8;
 }
-#mission-flip-clock .m380-flip-goal {
-  color: #a0a0a0;
-  font-size: clamp(12px,1.5vw,15px);
-  line-height: 1.4;
-  max-width: min(100%, 560px);
+#mission-flip-clock .m380-flip-goal,
+#mission-flip-clock .m380-flip-recorded {
+  color: #a1ada6;
+  font-size: clamp(11px, 1.05vw, 14px);
+  font-weight: 500;
+  letter-spacing: .095em;
+  line-height: 1.45;
+  max-width: min(100%, 660px);
+  text-transform: uppercase;
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -162,35 +213,75 @@ body.m380-flip-open { overflow: hidden; }
 #mission-flip-clock .m380-flip-state {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  color: #a4a4a4;
-  font-size: 12px;
-  letter-spacing: .03em;
+  gap: 8px;
+  color: #a0afa6;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  margin-top: 3px;
 }
 #mission-flip-clock .m380-flip-dot {
+  position: relative;
   width: 7px;
   height: 7px;
-  background: #737373;
+  background: #829087;
   border-radius: 50%;
+  flex: none;
 }
+#mission-flip-clock[data-state="focusing"] .m380-flip-state,
+#mission-flip-clock[data-state="completed"] .m380-flip-state { color: var(--flip-mint); }
 #mission-flip-clock[data-state="focusing"] .m380-flip-dot,
-#mission-flip-clock[data-state="completed"] .m380-flip-dot { background: #64c39d; }
-#mission-flip-clock[data-state="break"] .m380-flip-dot { background: #b8b8b8; }
+#mission-flip-clock[data-state="completed"] .m380-flip-dot { background: #8ce3b5; box-shadow: 0 0 12px #53bd7d66; }
+#mission-flip-clock[data-state="focusing"] .m380-flip-dot::after {
+  position: absolute;
+  content: '';
+  inset: -3px;
+  border: 1px solid #8ce3b5;
+  border-radius: 50%;
+  animation: m380-focus-pulse 2.6s ease-out infinite;
+}
+@keyframes m380-focus-pulse {
+  0% { transform: scale(.65); opacity: .65; }
+  75%,100% { transform: scale(1.7); opacity: 0; }
+}
+#mission-flip-clock[data-state="break"] .m380-flip-dot { background: #b5c1b9; }
+#mission-flip-clock[data-state="completed"] .m380-flip-info {
+  animation: m380-completion-info 650ms .15s cubic-bezier(.22,.7,.3,1) both;
+}
+#mission-flip-clock[data-state="completed"] .m380-flip-state {
+  order: -1;
+  font-size: clamp(12px, 1.2vw, 16px);
+  letter-spacing: .14em;
+  margin: 0 0 4px;
+}
+#mission-flip-clock[data-state="completed"] .m380-flip-card {
+  animation: m380-completion-card 1250ms ease-out both;
+}
+@keyframes m380-completion-info {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes m380-completion-card {
+  0% { box-shadow: 0 0 0 1px #3a5c46, 0 4px 0 #22382a, 0 13px 28px #000a, 0 0 65px #67c69340; }
+  100% { box-shadow: 0 0 0 1px #304337, 0 4px 0 #202923, 0 13px 28px #000a, 0 0 35px #1b5d3617; }
+}
 #mission-flip-clock .m380-flip-controls {
   position: absolute;
-  bottom: max(28px, env(safe-area-inset-bottom));
+  bottom: max(34px, calc(env(safe-area-inset-bottom) + 16px));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: 8px;
   width: max-content;
   max-width: calc(100% - 28px);
   opacity: 1;
-  transition: opacity .25s ease;
+  transition: opacity .28s ease;
 }
-#mission-flip-clock.is-idle .m380-flip-controls {
+#mission-flip-clock.is-idle:not([data-state="completed"]) .m380-flip-controls {
   opacity: 0;
   pointer-events: none;
 }
@@ -198,22 +289,54 @@ body.m380-flip-open { overflow: hidden; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   min-height: 42px;
-  padding: 9px 14px;
-  border-radius: 9px;
-  border: 1px solid #2b2b2b;
-  background: #171717;
-  color: #d1d1d1;
-  font: 500 13px/1.2 Inter, system-ui, sans-serif;
+  padding: 9px 15px;
+  border-radius: 8px;
+  border: 1px solid #29352d;
+  background: #141d1788;
+  color: #bfcbc3;
+  font: 550 13px/1.2 Inter, "Segoe UI", system-ui, sans-serif;
   white-space: nowrap;
   cursor: pointer;
-  transition: background .15s, border-color .15s, opacity .25s;
+  transition: background .18s, border-color .18s, color .18s, opacity .28s;
 }
-#mission-flip-clock button:hover { background: #292929; border-color: #464646; color: #fff; }
-#mission-flip-clock button:focus-visible { outline: 2px solid #bdbdbd; outline-offset: 3px; }
-#mission-flip-clock button.m380-flip-toggle { background: #303030; color: #f5f5f5; border-color: #424242; }
-#mission-flip-clock button.m380-flip-toggle:hover { background: #404040; }
+#mission-flip-clock button:hover { background: #173326b3; border-color: #3c634c; color: #e3f9eb; }
+#mission-flip-clock button:focus-visible { outline: 2px solid #91ddba; outline-offset: 3px; }
+#mission-flip-clock button.m380-flip-toggle {
+  background: #15312492;
+  color: #def5e7;
+  border-color: #345743;
+  min-width: 100px;
+}
+#mission-flip-clock button.m380-flip-toggle:hover { background: #244c36a6; }
+#mission-flip-clock .m380-flip-break-options {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  border: 1px solid #29352d;
+  background: #141d1750;
+  border-radius: 8px;
+}
+#mission-flip-clock .m380-flip-break-options > span {
+  color: #889a8f;
+  padding-left: 11px;
+  display: inline-flex;
+}
+#mission-flip-clock .m380-flip-break-options button {
+  border: 0;
+  background: transparent;
+  min-height: 40px;
+  padding-inline: 10px;
+}
+#mission-flip-clock .m380-flip-break-options button:hover { background: #173326b3; color: #e3f9eb; }
+#mission-flip-clock[data-state="completed"] button.m380-flip-toggle { min-width: 0; background: #141d1750; border-color: #29352d; }
+#mission-flip-clock[data-state="completed"] button.m380-flip-toggle:hover { background: #173326b3; border-color: #3c634c; }
+#mission-flip-clock .m380-flip-dashboard {
+  background: transparent;
+  border-color: #394e40;
+  color: #d0e4d6;
+}
 #mission-flip-clock svg {
   position: static;
   display: block;
@@ -225,35 +348,55 @@ body.m380-flip-open { overflow: hidden; }
 }
 #mission-flip-clock .m380-flip-exit {
   position: absolute;
-  top: max(17px, env(safe-area-inset-top));
-  right: max(17px, env(safe-area-inset-right));
+  top: max(21px, calc(env(safe-area-inset-top) + 10px));
+  right: max(21px, calc(env(safe-area-inset-right) + 10px));
   min-height: 44px;
   width: 44px;
   padding: 10px;
   z-index: 6;
-  background: transparent;
-  border-color: transparent;
-  color: #a0a0a0;
+  background: #10171360;
+  border-color: #29352d80;
+  color: #9baaa0;
   opacity: .85;
 }
-#mission-flip-clock.is-idle .m380-flip-exit { opacity: .38; }
+#mission-flip-clock.is-idle .m380-flip-exit { opacity: .32; }
 #mission-flip-clock .m380-flip-exit:hover,
 #mission-flip-clock .m380-flip-exit:focus-visible { opacity: 1; }
 @media (max-width: 480px) {
-  #mission-flip-clock .m380-flip-info { gap: 7px; }
-  #mission-flip-clock .m380-flip-controls { gap: 6px; bottom: max(20px, env(safe-area-inset-bottom)); }
-  #mission-flip-clock .m380-flip-controls button { font-size: 12px; padding: 9px 11px; }
+  #mission-flip-clock .m380-flip-brand { gap: 7px; bottom: calc(100% + 26px); }
+  #mission-flip-clock .m380-flip-info { gap: 8px; top: calc(100% + 28px); }
+  #mission-flip-clock .m380-flip-subject { font-size: 15px; letter-spacing: .1em; }
+  #mission-flip-clock .m380-flip-controls { gap: 6px; bottom: max(20px, calc(env(safe-area-inset-bottom) + 9px)); }
+  #mission-flip-clock .m380-flip-controls button { font-size: 12px; padding: 9px 10px; }
+  #mission-flip-clock button.m380-flip-toggle { min-width: 78px; }
+  #mission-flip-clock .m380-flip-exit { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
 }
 @media (max-height: 480px) {
-  #mission-flip-clock .m380-flip-digits { --digit-width: min(19vw, 24vh, 182px); }
-  #mission-flip-clock .m380-flip-digits.with-hours { --digit-width: min(13vw, 24vh, 182px); }
-  #mission-flip-clock .m380-flip-info { top: calc(100% + 9px); flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 3px 12px; }
-  #mission-flip-clock .m380-flip-subject { font-size: 14px; }
-  #mission-flip-clock .m380-flip-goal { order: 3; flex-basis: 100%; -webkit-line-clamp: 1; }
+  #mission-flip-clock .m380-flip-digits { --digit-width: min(19.7vw, 23vh, 185px); }
+  #mission-flip-clock .m380-flip-digits.with-hours { --digit-width: min(13.55vw, 23vh, 185px); }
+  #mission-flip-clock .m380-flip-brand { bottom: calc(100% + 13px); gap: 4px; }
+  #mission-flip-clock .m380-flip-wordmark { font-size: 12px; }
+  #mission-flip-clock .m380-flip-mode { font-size: 9px; }
+  #mission-flip-clock .m380-flip-info { top: calc(100% + 13px); flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 5px 12px; }
+  #mission-flip-clock .m380-flip-subject { font-size: 13px; }
+  #mission-flip-clock .m380-flip-goal, #mission-flip-clock .m380-flip-recorded { order: 3; flex-basis: 100%; font-size: 10px; -webkit-line-clamp: 1; }
+  #mission-flip-clock .m380-flip-state { margin: 0; font-size: 10px; }
+  #mission-flip-clock[data-state="completed"] .m380-flip-state { font-size: 11px; margin: 0; }
   #mission-flip-clock .m380-flip-controls { bottom: max(8px, env(safe-area-inset-bottom)); }
   #mission-flip-clock .m380-flip-controls button { min-height: 36px; padding: 6px 10px; }
-  #mission-flip-clock .m380-flip-exit { top: 4px; right: 4px; }
+  #mission-flip-clock .m380-flip-break-options { min-height: 36px; }
+  #mission-flip-clock .m380-flip-break-options button { min-height: 34px; }
+  #mission-flip-clock .m380-flip-exit { top: max(4px, env(safe-area-inset-top)); right: max(4px, env(safe-area-inset-right)); }
+}
+@media (max-height: 300px) {
+  #mission-flip-clock .m380-flip-brand { bottom: calc(100% + 6px); gap: 2px; }
+  #mission-flip-clock .m380-flip-info { top: calc(100% + 7px); }
+  #mission-flip-clock .m380-flip-mode { font-size: 8px; }
+  #mission-flip-clock .m380-flip-controls { bottom: max(5px, env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #mission-flip-clock *, #mission-flip-clock *::after { animation: none !important; transition: none !important; }
+  #mission-flip-clock,
+  #mission-flip-clock *,
+  #mission-flip-clock *::before,
+  #mission-flip-clock *::after { animation: none !important; transition: none !important; }
 }
