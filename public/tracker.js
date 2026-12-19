@@ -67,7 +67,7 @@ const glyphs=[
 function go(i){calendarOpen=false;calendarMonth=null;tab=i;day=today();render();scrollTo(0,0)}
 function navigation(){
  document.body.dataset.page=tab
- if(tab!==3)$('#welcome').innerHTML=''
+ if(tab!==3)$('#welcome').innerHTML='';$('#pageName').textContent=['Syllabus','Tasks','Exams','Overview','Focus','Classroom'][tab]
  $('nav').innerHTML=[3,0,1,2,4,5].map((i,k)=>`<button class="${i===tab?'on':''}" onclick="go(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[k]||'M12 8v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'}"/></svg>${['Today','Syllabus','Tasks','Exams','Focus','Classroom'][k]}</button>`).join('')
 }
 const fmt=(d,opts)=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{...opts,timeZone:'UTC'})
@@ -115,7 +115,7 @@ function agenda(){
  const todo=tasks()
  $('#welcome').innerHTML=`<div class="intro row wrap"><div class=grow><p>${fmt(today(),{weekday:'long',month:'long',day:'numeric'})} · Nepal time</p><h1>Good ${now<'12'?'morning':now<'17'?'afternoon':'evening'}, Aashish</h1></div>
  ${next?`<button class=next onclick="exam=${next.j};go(2)"><span>${types[next.j]} · ${fmt(next.d,{month:'short',day:'numeric'})}</span><strong>${names[next.i]} · ${next.d===today()?'Today':(Date.parse(next.d)-Date.parse(today()))/86400000+' days left'}</strong></button>`:''}</div>
- `;return `<div class=agenda><section>
+ `;return `<div class="overview-metrics"><div><small>Topics completed</small><strong>${count(keys.flat(2))} / ${keys.flat(2).length}</strong></div><div><small>Daily tasks</small><strong>${todo.filter(t=>t[1]).length} / ${todo.length}</strong></div><div><small>Next exam</small><strong>${next?fmt(next.d,{month:"short",day:"numeric"}):"Unscheduled"}</strong></div></div><div class="overview-top"><section><div class=row><h2 class=grow>Priorities</h2><button onclick="go(1)">Manage tasks</button></div>${todo.map((t,i)=>`<label><input type=checkbox ${t[1]?"checked":""} onchange="tasks()[${i}][1]=this.checked;save();render()"><span>${escapeText(t[0])}</span></label>`).join("")}<div class="row wrap"><button onclick="go(4)">Start focus</button><button onclick="go(0)">Study syllabus</button></div></section><section><h2>Weekly activity</h2><p>Completed tasks · last seven days</p><div class="weekchart">${Array.from({length:7},(_,i)=>{const d=offset(today(),i-6),a=state.tasks[d]||[],n=a.filter(t=>t[1]).length;return `<div><small>${n}</small><div class="track"><i style="height:${a.length?100*n/a.length:0}%"></i></div><small>${fmt(d,{weekday:"short"})}</small></div>`}).join("")}</div></section></div><div class=agenda><section>
  <div class=row><div class=grow><h2>College routine</h2><p>CE-III · Morning · Fall 2026</p></div><div class=groups>${['A','B'].map(g=>`<button aria-label="Group ${g}" aria-pressed="${(state.group||'A')===g}" onclick="state.group='${g}';save();render()">${g}</button>`).join('')}</div></div>
  ${monthly(exams)}
  ${exams.filter(x=>x.d===day).map(x=>`<div class=alert>${names[x.i]} · ${types[x.j]} ${x.j===0?'12:00–15:00':''}</div>`).join('')}
