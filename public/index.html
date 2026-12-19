@@ -2,16 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f8fb"><title>Sign in · Personal workspace</title>
-<link rel="stylesheet" href="/workspace.css?v=light1">
-<link rel="stylesheet" href="/flip-clock.css?v=2">
-<link rel="stylesheet" href="/auth.css?v=light1">
+<meta name="theme-color" content="#101410"><title>Sign in · Mission 3.80</title>
+<link rel="preload" href="/ridge.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="/workspace.css?v=forest1">
+<link rel="stylesheet" href="/flip-clock.css?v=forest1">
+<link rel="stylesheet" href="/auth.css?v=forest1">
+<link rel="icon" type="image/svg+xml" href="/summit.svg">
+<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <main id="gate" class="auth-shell">
-  <aside class="auth-visual" aria-label="A peaceful study workspace">
-    <picture class="auth-picture"><source media="(max-width: 740px)" srcset="/auth-study-mobile.webp"><img src="/auth-study.webp" alt="" fetchpriority="high" width="1086" height="1448"></picture>
-    <div class="auth-visual-content"><div class="ob-auth-brand"><div class="auth-visual-mark" aria-hidden="true"><span></span><span></span><span></span></div><strong>MISSION 3.80</strong></div><div><h1>Your next chapter<br class="auth-desktop-br"> starts here<span>.</span></h1><p>Create better habits. Stay focused.<br class="auth-desktop-br"> Make every day count.</p></div></div>
+  <aside class="auth-visual">
+    <div class="wordmark"><img src="/summit.svg" width="33" height="33" alt=""><span class="ws-brand-text">Mission <em>3.80</em></span></div>
+    <div class="auth-caption"><h2>One subject.<br>One session at a time.</h2><p>Plan your study, protect your focus and keep track of what you learn.</p></div>
   </aside>
   <div class="auth-side">
     <div class="auth-content">
@@ -29,24 +32,24 @@
       <div id="auth-alternative"><div class="auth-divider"><span>OR</span></div><button id="login" type="button" disabled><span class="ws-google" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.5 9.5 0 0 1-4.1 6.3v5.1h6.7c3.9-3.6 6-8.9 6-15.1Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.3 0-9.9-3.6-11.5-8.4H5.6v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.5 27.5a12 12 0 0 1 0-7V15H5.6a20 20 0 0 0 0 18l6.9-5.5Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4a20 20 0 0 0-18.4 11l6.9 5.5c1.6-4.8 6.2-8.4 11.5-8.4Z"/></svg></span><span id="auth-google-label">Continue with Google</span></button></div>
       <p id="notice" role="status" aria-live="polite">Connecting securely…</p>
       <p class="auth-switch"><span id="auth-switch-label">New here?</span> <button id="auth-switch" type="button" class="auth-link">Create an account</button></p>
-      <footer class="auth-footer"><span class="auth-lock" aria-hidden="true"></span> Private workspace. Secure sign-in.</footer>
+      <footer class="auth-footer"><span class="auth-lock" aria-hidden="true"></span> Private workspace · By invitation only</footer>
     </div>
   </div>
 </main>
 <div id="tracker" hidden>
  <div class="ws-drawer-backdrop" onclick="wsCloseDrawer()"></div>
- <aside class="study-sidebar" aria-label="Workspace navigation">
-   <div class="ws-side-top"><button class="ws-brand" onclick="go(3)" aria-label="Mission 3.80 dashboard"><span class="ws-brand-mark">M</span><span class="ws-brand-text">Mission <em>3.80</em><small>Academic workspace</small></span></button><button class="ws-collapse" onclick="wsSidebarToggle()" title="Collapse sidebar" aria-label="Toggle sidebar">‹‹</button></div>
+ <aside class="study-sidebar" id="drawer" aria-label="Workspace navigation">
+   <div class="ws-side-top"><button class="ws-brand" onclick="go(3)" aria-label="Mission 3.80 dashboard"><img src="/summit.svg" width="33" height="33" alt=""><span class="ws-brand-text">Mission <em>3.80</em></span></button><button class="ws-collapse" onclick="wsSidebarToggle()" title="Collapse sidebar" aria-label="Toggle sidebar">‹‹</button></div>
    <nav id="workspace-nav" aria-label="Main navigation"></nav>
-   <div class="ob-gpa"><span>SEMESTER GOAL</span><strong>3.80 <small>GPA target</small></strong></div><button class="ws-profile-button" onclick="go(11)" title="Profile and settings"><span id="ws-avatar" class="ws-avatar">S</span><span class="ws-profile-text"><strong id="ws-profile-name">Student</strong><small>Personal workspace</small></span><span class="ws-profile-chevron">›</span></button>
+   <button class="ws-profile-button" onclick="go(11)" title="Profile and settings"><span id="ws-avatar" class="ws-avatar">S</span><span class="ws-profile-text"><strong id="ws-profile-name">Student</strong><small>Personal workspace</small></span><span class="ws-profile-chevron">›</span></button>
  </aside>
  <div class="ws-workspace">
-  <header class="ws-topbar"><div class="ws-breadcrumb"><button id="ws-menu" class="ws-menu" aria-label="Open navigation" aria-expanded="false" onclick="wsSidebarToggle()">☰</button><span class="ws-top-label">Workspace</span><span class="ws-crumb-divider">/</span><strong id="ws-page-label">Dashboard</strong></div><div class="ws-top-actions"><button class="ws-command-trigger" onclick="forestCommand()" aria-label="Quick navigation"><span class="ws-command-symbol">⌕</span><span>Quick search</span><kbd>Ctrl K</kbd></button><button id="sync" onclick="syncNow()" aria-live="polite">Connecting…</button><button class="ws-top-settings" onclick="go(11)" aria-label="Settings" title="Settings">⚙</button></div></header>
-  <main id="workspace-main"><div id="warn" role="status"></div><div id="view" aria-label="Workspace content"><div class="ws-skeleton-page" aria-busy="true" aria-label="Loading your workspace"><div class="ws-skeleton ws-skeleton-title"></div><div class="ws-skeleton ws-skeleton-subtitle"></div><div class="ws-skeleton-grid"><div class="ws-skeleton"></div><div class="ws-skeleton"></div><div class="ws-skeleton"></div></div><div class="ws-skeleton ws-skeleton-large"></div></div></div><footer><span>Mission 3.80</span><span id="account"></span><button onclick="logout()">Sign out</button></footer></main>
+  <header class="ws-topbar"><div class="ws-breadcrumb"><button id="ws-menu" aria-controls="drawer" class="ws-menu" aria-label="Open navigation" aria-expanded="false" onclick="wsSidebarToggle()">☰</button><strong id="ws-page-label">Dashboard</strong></div><div class="ws-top-actions"><button id="active-session" hidden onclick="go(4)"><span id="ws-live-status"></span><span id="ws-live-time"></span></button><time id="top-date"></time><button class="ws-command-trigger" onclick="forestCommand()" title="Jump to a page" aria-keyshortcuts="Control+k Meta+k"><span class="ws-command-symbol">⌕</span><span>Jump to</span> <kbd aria-hidden="true">Ctrl K</kbd></button><button id="sync" onclick="syncNow()" aria-live="polite">Connecting…</button><button class="ws-top-settings" onclick="go(11)" aria-label="Settings" title="Settings">⚙</button></div></header>
+  <main id="workspace-main"><div id="warn" role="status"></div><div id="view" tabindex="-1" aria-label="Workspace content"><div class="ws-skeleton-page" aria-busy="true" aria-label="Loading your workspace"><div class="ws-skeleton ws-skeleton-title"></div><div class="ws-skeleton ws-skeleton-subtitle"></div><div class="ws-skeleton-grid"><div class="ws-skeleton"></div><div class="ws-skeleton"></div><div class="ws-skeleton"></div></div><div class="ws-skeleton ws-skeleton-large"></div></div></div><span id="account" hidden></span><div id="feedback" role="status"></div></main>
  </div>
  <nav id="ws-mobile-nav" aria-label="Mobile navigation"></nav>
- <dialog id="taskModal"></dialog><dialog id="hubModal"></dialog><dialog id="forestModal"></dialog>
+ <dialog id="taskModal" aria-label="Edit plan"></dialog><dialog id="hubModal" aria-label="Edit tools"></dialog><dialog id="forestModal" aria-label="Workspace actions"></dialog>
 </div>
-<script src="/workspace.js?v=light2"></script><script src="/flip-clock.js?v=3"></script><script type="module" src="/login.js?v=light2"></script><script src="https://accounts.google.com/gsi/client" async></script><script src="/classroom.js?v=10"></script>
+<script src="/workspace.js?v=forest1"></script><script src="/flip-clock.js?v=forest1"></script><script type="module" src="/login.js?v=forest1"></script><script src="https://accounts.google.com/gsi/client" async></script><script src="/classroom.js?v=10"></script>
 </body>
 </html>

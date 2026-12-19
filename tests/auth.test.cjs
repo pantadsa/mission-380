@@ -17,6 +17,12 @@ const submit=t=>{t.get('auth-form').onsubmit({preventDefault(){}});return new Pr
  t=make({verified:false});await t.ready();t.get('auth-email').value='pantaashish2076@gmail.com';t.get('auth-password').value='password123';await submit(t);assert.equal(t.scripts.length,0);await assert.rejects(t.ctx.window.accountFetch(''));
  t=make({googleEmail:'dilasha024@gmail.com',signProvider:'google.com'});await t.ready();t.get('login').onclick();await new Promise(r=>setImmediate(r));assert.equal(t.scripts.length,1);assert.equal(t.ctx.window.missionAccount.legacyOwner,false);assert.equal((await (await t.ctx.window.accountFetch('')).json()).owner,'same-uid');assert.equal((await t.ctx.window.accountFetch('',{method:'POST',body:JSON.stringify({owner:'other-user',revision:0,patch:{}})})).status,403);assert(t.calls.filter(c=>c[0]==='fetch').every(c=>c[1].endsWith('/progress/same-uid')));
  t=make({googleEmail:'dilasha024@gmail.com',verified:false,signProvider:'google.com'});await t.ready();t.get('login').onclick();await new Promise(r=>setImmediate(r));assert.equal(t.scripts.length,0);
+ // An active account cannot write another UID's patch or use a stale session.
+ t=make();await t.ready();t.get('auth-email').value=t.user.email;t.get('auth-password').value='test-password';await submit(t);
+ const mismatch=await t.ctx.window.accountFetch('',{method:'POST',body:JSON.stringify({owner:'another-user',revision:0,patch:{}})});
+ assert.equal(mismatch.status,403);
+ t.auth.currentUser={...t.user,uid:'another-user'};
+ await assert.rejects(t.ctx.window.accountFetch(''),/Unauthorized/);
  const rules=fs.readFileSync('firestore.rules','utf8');assert(rules.includes("'dilasha024@gmail.com'"));assert(rules.includes('request.auth.uid == uid'));assert(rules.includes('request.auth.token.email_verified == true'));assert(rules.includes('isOwner(uid) && isAuthorizedUser()'));
  console.log('PASS third authorized account has independent UID-scoped storage; unverified account rejected');
  console.log('PASS password sign-in, session persistence, registration validation, email verification, verified Google account linking without new UID, password reset, unauthorized/unverified users rejected.');
