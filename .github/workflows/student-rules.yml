@@ -1,0 +1,45 @@
+name: Publish reviewed student rules
+on:
+  push:
+    branches: [codex/student-rules-release]
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MISSION380_52210 }}
+      - name: Verify current Firestore policy before publishing
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, subprocess, urllib.request
+          project='projects/mission380-52210'
+          release=project+'/releases/cloud.firestore'
+          token=subprocess.check_output(['gcloud','auth','application-default','print-access-token'],text=True).strip()
+          def api(path,method='GET',data=None):
+            req=urllib.request.Request('https://firebaserules.googleapis.com/v1/'+path,method=method,
+              headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+              data=json.dumps(data).encode() if data else None)
+            with urllib.request.urlopen(req) as r: return json.load(r)
+          def source():
+            name=api(release)['rulesetName']
+            files=api(name)['source']['files']
+            assert len(files)==1
+            return name,files[0]['content'].strip()
+          previous=subprocess.check_output(['git','show','5b7566b973073e6e359942f5e0d388181b35ea0f:firestore.rules'],text=True).strip()
+          desired=pathlib.Path('firestore.rules').read_text().strip()
+          old,current=source()
+          if current!=desired:
+            if current!=previous: raise SystemExit('Live rules differ. Review before replacing.')
+            result=api(project+'/rulesets','POST',{'source':{'files':[{'name':'firestore.rules','content':desired}]}})
+            if source()[0]!=old: raise SystemExit('Release changed during check')
+            api(release,'PATCH',{'release':{'name':release,'rulesetName':result['name']},'updateMask':'rulesetName'})
+          assert source()[1]==desired
+          print('Verified live student rules')
+          PY
