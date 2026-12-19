@@ -1,13 +1,12 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,updateProfile,setPersistence,browserLocalPersistence,browserSessionPersistence,EmailAuthProvider,linkWithCredential} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 const config={apiKey:'AIzaSyCYdRNDUQ9kqzbVxY7CkOKXko2AYJvxkAg',authDomain:'mission380-52210.firebaseapp.com',projectId:'mission380-52210',appId:'1:1099368354609:web:c7caa4a76bfafa86719610'};
 const auth=getAuth(initializeApp(config)), provider=new GoogleAuthProvider(), notice=document.querySelector('#notice'),login=document.querySelector('#login');
 provider.setCustomParameters({prompt:'select_account'});
 const ownerEmail='pantaashish2076@gmail.com';
 const authorizedEmails=new Set([ownerEmail,'pantaashish00@gmail.com']);
-const allowed=u=>Boolean(u?.emailVerified&&authorizedEmails.has(u.email));
-login.onclick=async()=>{try{await signInWithPopup(auth,provider)}catch(e){notice.textContent='Sign-in failed: '+e.code}};
-window.logout=async()=>{await signOut(auth);location.reload()};
+const allowed=u=>Boolean(u?.emailVerified&&authorizedEmails.has(u.email?.toLowerCase()));
+
 let active;
 window.accountFetch=async(_,opts={})=>{
  const u=auth.currentUser;if(!allowed(u)||u.uid!==active?.uid)throw Error('Unauthorized');
@@ -23,12 +22,144 @@ window.accountFetch=async(_,opts={})=>{
  if(!write.ok)return new Response(null,{status:[400,409,412].includes(write.status)?409:write.status});
  return Response.json({revision:(await write.json()).updateTime});
 };
-onAuthStateChanged(auth,async u=>{
- if(active&&u?.uid!==active.uid){location.reload();return}
- if(!u){login.disabled=false;notice.textContent='Use your authorized Google account.';return}
- const result=await u.getIdTokenResult();
- if(!allowed(u)||result.signInProvider!=='google.com'){await signOut(auth);notice.textContent='Access denied. Use your authorized Google account.';return}
- active=u;window.missionAccount=Object.freeze({displayName:u.displayName|| (u.email===ownerEmail?'Aashish Pant':'Student'),legacyOwner:u.email===ownerEmail});login.disabled=true;window.classroomRestore?.();
+
+const $=id=>document.getElementById(id);
+const form=$('auth-form'), submit=$('auth-submit'), registerLink=$('auth-link-password'), resend=$('auth-resend');
+let mode='signin', busy=false, initialized=false, pendingVerification=null, canLink=false;
+const authorized=email=>authorizedEmails.has(email.trim().toLowerCase());
+function message(text='',kind=''){notice.textContent=text;notice.dataset.kind=kind}
+function controls(){
+ const disabled=busy||!initialized||Boolean(active);
+ submit.disabled=disabled;login.disabled=disabled;registerLink.disabled=disabled;resend.disabled=disabled;
+ $('auth-switch').disabled=busy;$('auth-forgot').disabled=busy;
+ for(const el of form.querySelectorAll('input,button[data-toggle-password]'))el.disabled=busy||Boolean(active);
+ submit.setAttribute('aria-busy',String(busy&&!active));form.setAttribute('aria-busy',String(busy));
+}
+function view(next,clear=true){
+ mode=next;canLink=false;registerLink.hidden=true;resend.hidden=true;
+ const registration=mode==='register', reset=mode==='reset';
+ $('auth-heading').textContent=registration?'Create your account.':reset?'Reset your password.':'Welcome back.';
+ $('auth-description').textContent=registration?'Set up your private study workspace. Invitation required.':reset?'Enter your authorized email to receive a reset link.':'Sign in to your personal workspace.';
+ $('auth-name-field').hidden=!registration;$('auth-name').required=registration;
+ $('auth-confirm-field').hidden=!registration;$('auth-confirm').required=registration;
+ $('auth-password-field').hidden=reset;$('auth-password').required=!reset;
+ $('auth-password').autocomplete=registration?'new-password':'current-password';
+ $('auth-password').minLength=registration?8:0;
+ $('auth-options').hidden=registration||reset;
+ $('auth-alternative').hidden=reset;
+ $('auth-submit-text').textContent=registration?'Create account':reset?'Send reset link':'Sign in';
+ $('auth-google-label').textContent=registration?'Sign up with Google':'Continue with Google';
+ $('auth-switch-label').textContent=registration?'Already have an account?':reset?'Remember your password?':'New here?';
+ $('auth-switch').textContent=registration||reset?'Sign in':'Create an account';
+ document.title=(registration?'Create account':reset?'Reset password':'Sign in')+' · Personal workspace';
+ if(clear)message();
+ $('auth-password').value='';$('auth-confirm').value='';
+ for(const b of form.querySelectorAll('button[data-toggle-password]')){const field=$(b.dataset.togglePassword);field.type='password';b.setAttribute('aria-label','Show password');b.setAttribute('aria-pressed','false')}
+}
+$('auth-switch').onclick=()=>view(mode==='signin'?'register':'signin');
+$('auth-forgot').onclick=()=>view('reset');
+form.querySelectorAll('button[data-toggle-password]').forEach(b=>b.onclick=()=>{const field=$(b.dataset.togglePassword),show=field.type==='password';field.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?'Hide password':'Show password')});
+function errorText(e){
+ const known={
+ 'auth/invalid-credential':'The email or password is incorrect. If you normally use Google, choose Continue with Google.',
+ 'auth/wrong-password':'The email or password is incorrect.',
+ 'auth/user-not-found':'The email or password is incorrect.',
+ 'auth/invalid-email':'Enter a valid email address.',
+ 'auth/email-already-in-use':'An account already exists. Verify with Google to add a password, or use password reset.',
+ 'auth/credential-already-in-use':'That sign-in method belongs to another account. Use the existing account.',
+ 'auth/provider-already-linked':'A password is already set. Use sign in or password reset.',
+ 'auth/weak-password':'Choose a stronger password with at least 8 characters.',
+ 'auth/password-does-not-meet-requirements':'Choose a stronger password that meets the security requirements.',
+ 'auth/popup-closed-by-user':'Google sign-in was cancelled. Try again when ready.',
+ 'auth/popup-blocked':'Your browser blocked the sign-in window. Allow pop-ups and try again.',
+ 'auth/cancelled-popup-request':'Sign-in was interrupted. Please try again.',
+ 'auth/network-request-failed':'Connection interrupted. Check your internet and try again.',
+ 'auth/too-many-requests':'Too many attempts. Please wait and try again.',
+ 'auth/user-disabled':'This account is disabled. Contact the workspace owner.',
+ 'auth/operation-not-allowed':'This sign-in method is currently unavailable. Try Google sign-in.',
+ 'auth/unauthorized-domain':'This website is not authorized for authentication.',
+ };
+ return known[e?.code]||'Unable to complete this request. Please try again.';
+}
+async function action(fn){
+ if(busy||!initialized||active)return;busy=true;message();controls();
+ try{await fn()}catch(e){message(errorText(e),'error')}finally{busy=false;controls()}
+}
+async function persistence(){await setPersistence(auth,$('auth-remember').checked?browserLocalPersistence:browserSessionPersistence)}
+async function activate(u){
+ if(active)return;
+ if(!u?.email||!authorized(u.email)){if(u)await signOut(auth);message('This account has not been invited. Use an authorized email.','error');return}
+ const result=await u.getIdTokenResult(true);
+ if(!['google.com','password'].includes(result.signInProvider)){await signOut(auth);message('Use Google or email and password to sign in.','error');return}
+ if(!allowed(u)){
+  pendingVerification=u;
+  resend.hidden=false;
+  message('Verify your email using the link in your inbox, then sign in again.','error');
+  return;
+ }
+ pendingVerification=null;resend.hidden=true;active=u;$('auth-password').value='';$('auth-confirm').value='';
+ window.missionAccount=Object.freeze({displayName:u.displayName||(u.email===ownerEmail?'Aashish Pant':'Student'),legacyOwner:u.email===ownerEmail});controls();login.disabled=true;submit.disabled=true;
+ window.classroomRestore?.();
  document.querySelector('#account').textContent=u.email;
- const script=document.createElement('script');script.src='/tracker.js?v=accounts2';script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false};script.onerror=()=>{notice.textContent='Unable to load tracker. Reload to retry.'};document.body.append(script);
+ const script=document.createElement('script');script.src='/tracker.js?v=accounts2';
+ script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false;document.title='Mission 3.80 · Academic workspace'};
+ script.onerror=()=>{message('Unable to load your workspace. Reload to retry.','error')};document.body.append(script);
+}
+login.onclick=()=>action(async()=>{
+ if(auth.currentUser&&!active)await signOut(auth);
+ await persistence();const result=await signInWithPopup(auth,provider);await activate(result.user);
+});
+form.onsubmit=e=>{
+ e.preventDefault();
+ const email=$('auth-email').value.trim().toLowerCase(), password=$('auth-password').value, name=$('auth-name').value.trim();
+ if(!authorized(email)){message('This email has not been invited. Use your authorized email.','error');return}
+ if(mode==='register'&&(!name||password.length<8||password!==$('auth-confirm').value)){message(!name?'Enter your full name.':password.length<8?'Use at least 8 characters for your password.':'Passwords do not match.','error');return}
+ action(async()=>{
+  if(mode==='reset'){
+   await sendPasswordResetEmail(auth,email);
+   message('If a password account exists, a reset link will arrive in your email.','success');return;
+  }
+  if(auth.currentUser&&!active){await signOut(auth);pendingVerification=null;resend.hidden=true}
+  await persistence();
+  if(mode==='register'){
+   let result;
+   try{result=await createUserWithEmailAndPassword(auth,email,password)}
+   catch(e){if(e.code==='auth/email-already-in-use'){canLink=true;registerLink.hidden=false;message(errorText(e),'error');return}throw e}
+   pendingVerification=result.user;
+   await updateProfile(result.user,{displayName:name});
+   view('signin',false);resend.hidden=false;
+   await sendEmailVerification(result.user);
+   message('Account created. Check your inbox to verify your email, then sign in.','success');return;
+  }
+  const result=await signInWithEmailAndPassword(auth,email,password);
+  await activate(result.user);
+ });
+};
+registerLink.onclick=()=>{
+ const email=$('auth-email').value.trim().toLowerCase(),password=$('auth-password').value;
+ if(!canLink||mode!=='register'||!authorized(email)||password.length<8||password!==$('auth-confirm').value){message('Enter your authorized email and matching passwords first.','error');return}
+ action(async()=>{
+  if(auth.currentUser&&!active)await signOut(auth);
+  await persistence();const result=await signInWithPopup(auth,provider);
+  if(result.user.email?.toLowerCase()!==email||!result.user.emailVerified){await signOut(auth);message('Choose the same verified Google account as the registration email.','error');return}
+  if(result.user.providerData.some(p=>p.providerId==='password')){await signOut(auth);view('signin',false);message('A password is already configured. Sign in or reset it.','error');return}
+  const linked=await linkWithCredential(result.user,EmailAuthProvider.credential(email,password));
+  await activate(linked.user);
+ });
+};
+resend.onclick=()=>action(async()=>{
+ if(!pendingVerification||auth.currentUser?.uid!==pendingVerification.uid){message('Sign in again to resend your verification email.','error');return}
+ await pendingVerification.reload();
+ if(pendingVerification.emailVerified){await activate(pendingVerification);return}
+ await sendEmailVerification(pendingVerification);
+ message('Verification email sent. Check your inbox and spam folder.','success');
+});
+window.logout=async()=>{await signOut(auth);location.reload()};
+onAuthStateChanged(auth,async u=>{
+ initialized=true;
+ if(active&&u?.uid!==active.uid){location.reload();return}
+ if(busy)return;
+ controls();
+ if(!u){message();return}
+ try{await activate(u)}catch(e){message(errorText(e),'error')}
 });

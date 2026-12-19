@@ -1,7 +1,6 @@
 rules_version = '2';
-// progress/{uid}: private document keyed by the authenticated Firebase UID.
-// The only field is data, the existing JSON-encoded personal workspace string.
-// Firestore enforces its native document byte limit as well.
+// progress/{uid}: private document keyed by authenticated Firebase UID.
+// data: existing JSON-encoded personal workspace string.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() {
@@ -10,10 +9,10 @@ service cloud.firestore {
     function isOwner(uid) {
       return isAuthenticated() && request.auth.uid == uid;
     }
-    function isAuthorizedGoogleUser() {
+    function isAuthorizedUser() {
       return isAuthenticated()
         && request.auth.token.email_verified == true
-        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.firebase.sign_in_provider in ['google.com', 'password']
         && request.auth.token.email in [
           'pantaashish2076@gmail.com',
           'pantaashish00@gmail.com'
@@ -27,8 +26,8 @@ service cloud.firestore {
         && data.data.size() <= 1048487;
     }
     match /progress/{uid} {
-      allow get: if isOwner(uid) && isAuthorizedGoogleUser();
-      allow create, update: if isOwner(uid) && isAuthorizedGoogleUser()
+      allow get: if isOwner(uid) && isAuthorizedUser();
+      allow create, update: if isOwner(uid) && isAuthorizedUser()
         && isValidProgress(request.resource.data);
       // Collection listing and deletion remain denied.
     }

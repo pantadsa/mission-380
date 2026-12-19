@@ -2,15 +2,37 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080b09"><title>Mission 3.80 · Academic workspace</title>
+<meta name="theme-color" content="#080b09"><title>Sign in · Personal workspace</title>
 <link rel="stylesheet" href="/workspace.css?v=1">
 <link rel="stylesheet" href="/flip-clock.css?v=2">
+<link rel="stylesheet" href="/auth.css?v=1">
 </head>
 <body>
-<div id="gate">
-  <div class="ws-login-visual"><div class="ws-login-brand"><span class="ws-brand-mark">M</span><strong>Mission <em>3.80</em></strong></div><div class="ws-login-message"><h1>Make every study session count.</h1><p>Your academic workspace for learning, planning and building consistency.</p><div class="ws-login-target"><span>SEMESTER GOAL</span><strong>3.80</strong><small>Target GPA</small></div></div><span class="ws-login-bottom">MIDNIGHT FOREST · PERSONAL WORKSPACE</span></div>
-  <div class="ws-login-form"><section><span class="ws-mobile-brand"><span class="ws-brand-mark">M</span> Mission 3.80</span><h1>Welcome back</h1><p>Sign in to access your private study tracker, tasks and progress.</p><button id="login" disabled><span class="ws-google" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.5 9.5 0 0 1-4.1 6.3v5.1h6.7c3.9-3.6 6-8.9 6-15.1Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.3 0-9.9-3.6-11.5-8.4H5.6v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.5 27.5a12 12 0 0 1 0-7V15H5.6a20 20 0 0 0 0 18l6.9-5.5Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4a20 20 0 0 0-18.4 11l6.9 5.5c1.6-4.8 6.2-8.4 11.5-8.4Z"/></svg></span> Continue with Google</button><p id="notice" role="status">Checking connection…</p><div class="ws-login-private">Private account · Secure Firebase sync</div></section></div>
-</div>
+<main id="gate" class="auth-shell">
+  <aside class="auth-visual" aria-label="A peaceful study workspace">
+    <picture class="auth-picture"><source media="(max-width: 740px)" srcset="/auth-study-mobile.webp"><img src="/auth-study.webp" alt="" fetchpriority="high" width="1086" height="1448"></picture>
+    <div class="auth-visual-content"><div class="auth-visual-mark" aria-hidden="true"><span></span><span></span><span></span></div><div><h1>Your next chapter<br class="auth-desktop-br"> starts here<span>.</span></h1><p>Create better habits. Stay focused.<br class="auth-desktop-br"> Make every day count.</p></div></div>
+  </aside>
+  <div class="auth-side">
+    <div class="auth-content">
+      <div class="auth-header"><h1 id="auth-heading">Welcome back.</h1><p id="auth-description">Sign in to your personal workspace.</p></div>
+      <form id="auth-form" method="post" onsubmit="return false">
+        <label id="auth-name-field" hidden>Full name<input id="auth-name" name="name" type="text" placeholder="Your full name" autocomplete="name" maxlength="80"></label>
+        <label>Email address<input id="auth-email" type="email" placeholder="you@example.com" autocomplete="email" required maxlength="254"></label>
+        <label id="auth-password-field">Password<div class="auth-password-wrap"><input id="auth-password" type="password" placeholder="Enter your password" autocomplete="current-password" required><button type="button" class="auth-eye" data-toggle-password="auth-password" aria-label="Show password" aria-pressed="false"><span aria-hidden="true" class="auth-eye-icon"></span></button></div></label>
+        <label id="auth-confirm-field" hidden>Confirm password<div class="auth-password-wrap"><input id="auth-confirm" type="password" placeholder="Re-enter your password" autocomplete="new-password"><button type="button" class="auth-eye" data-toggle-password="auth-confirm" aria-label="Show password" aria-pressed="false"><span aria-hidden="true" class="auth-eye-icon"></span></button></div></label>
+        <div id="auth-options" class="auth-options"><label class="auth-remember"><input type="checkbox" id="auth-remember" checked>Remember me</label><button class="auth-link" id="auth-forgot" type="button">Forgot password?</button></div>
+        <button id="auth-submit" type="submit" class="auth-primary" disabled><span id="auth-submit-text">Sign in</span><span class="auth-spinner" aria-hidden="true"></span></button>
+      </form>
+      <button id="auth-link-password" class="auth-link-account" type="button" hidden>Verify with Google to add a password</button>
+      <button id="auth-resend" class="auth-link-account" type="button" hidden>Resend verification email</button>
+      <div id="auth-alternative"><div class="auth-divider"><span>OR</span></div><button id="login" type="button" disabled><span class="ws-google" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.5 9.5 0 0 1-4.1 6.3v5.1h6.7c3.9-3.6 6-8.9 6-15.1Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.3 0-9.9-3.6-11.5-8.4H5.6v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.5 27.5a12 12 0 0 1 0-7V15H5.6a20 20 0 0 0 0 18l6.9-5.5Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4a20 20 0 0 0-18.4 11l6.9 5.5c1.6-4.8 6.2-8.4 11.5-8.4Z"/></svg></span><span id="auth-google-label">Continue with Google</span></button></div>
+      <p id="notice" role="status" aria-live="polite">Connecting securely…</p>
+      <p class="auth-switch"><span id="auth-switch-label">New here?</span> <button id="auth-switch" type="button" class="auth-link">Create an account</button></p>
+      <footer class="auth-footer"><span class="auth-lock" aria-hidden="true"></span> Private workspace. Secure sign-in.</footer>
+    </div>
+  </div>
+</main>
 <div id="tracker" hidden>
  <div class="ws-drawer-backdrop" onclick="wsCloseDrawer()"></div>
  <aside class="study-sidebar" aria-label="Workspace navigation">
@@ -25,6 +47,6 @@
  <nav id="ws-mobile-nav" aria-label="Mobile navigation"></nav>
  <dialog id="taskModal"></dialog><dialog id="hubModal"></dialog><dialog id="forestModal"></dialog>
 </div>
-<script src="/workspace.js?v=2"></script><script src="/flip-clock.js?v=3"></script><script type="module" src="/login.js?v=accounts2"></script><script src="https://accounts.google.com/gsi/client" async></script><script src="/classroom.js?v=10"></script>
+<script src="/workspace.js?v=2"></script><script src="/flip-clock.js?v=3"></script><script type="module" src="/login.js?v=auth3"></script><script src="https://accounts.google.com/gsi/client" async></script><script src="/classroom.js?v=10"></script>
 </body>
 </html>
