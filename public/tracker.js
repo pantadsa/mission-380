@@ -81,7 +81,7 @@ function classes(w){
  })
 }
 
-const bsMonths=[['2026-11-17','मंसिर २०८३',29],['2026-12-16','पुष २०८३',30],['2027-01-15','माघ २०८३',29]]
+const bsMonths=[['2026-11-17','Mangsir 2083',29],['2026-12-16','Poush 2083',30],['2027-01-15','Magh 2083',29]]
 const holidays={'2026-12-24':'Udhauli / Yomari Punhi','2026-12-25':'Christmas Day','2026-12-30':'Tamu Lhosar','2027-01-11':'Prithvi Jayanti','2027-01-15':'Maghe Sankranti'}
 const festivals={'2026-12-16':'Dhanu Sankranti','2026-12-20':'Mokshada Ekadashi','2027-01-01':'New Year / Topi Diwas','2027-02-11':'Saraswati Puja'}
 const nep=n=>String(n).replace(/[0-9]/g,d=>'०१२३४५६७८९'[d])
@@ -97,8 +97,8 @@ function moveMonth(n){const [a,,len]=monthFor(day);day=offset(a,n<0?-1:len);rend
 function monthly(exams){
  const [a,title,len,bs]=monthFor(day),pad=new Date(a).getUTCDay()
  const cells=Array.from({length:len},(_,i)=>{const d=offset(a,i),e=exams.filter(x=>x.d===d),holiday=holidays[d],event=holiday||festivals[d],sat=new Date(d).getUTCDay()===6
- return '<button class="calday '+(sat||holiday?'off ':'')+(d===today()?'today ':'')+'" aria-pressed="'+(day===d)+'" aria-label="'+fmt(d,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+(event?' · '+event:'')+(e.length?' · '+e.map(x=>names[x.i]).join(', '):'')+'" onclick="day=\''+d+'\';render()"><strong>'+(bs?nep(i+1):+d.slice(-2))+'</strong><small>'+fmt(d,{month:'short',day:'numeric'})+'</small><span class="calmarks">'+(e.length?'<i class="examdot"></i>':'')+(event?'<i class="eventdot"></i>':'')+'</span></button>'}).join('')
- return '<div class="monthcal"><div class="row calhead"><button aria-label="Previous month" onclick="moveMonth(-1)">‹</button><div class="grow"><h2>'+title+'</h2><small>'+fmt(a,{month:'short',day:'numeric'})+' – '+fmt(offset(a,len-1),{month:'short',day:'numeric',year:'numeric'})+(bs?'':' · AD calendar')+'</small></div><button aria-label="Next month" onclick="moveMonth(1)">›</button></div><div class="calgrid">'+['आइत','सोम','मंगल','बुध','बिही','शुक्र','शनि'].map(x=>'<span class="weekday">'+x+'</span>').join('')+'<span></span>'.repeat(pad)+cells+'</div><div class="row wrap calfoot"><small><i class="examdot"></i> Exam &nbsp; <i class="eventdot"></i> Festival / holiday</small><button onclick="day=today();render()">Today</button><a href="https://www.hamropatro.com/calendar/2083/9" target="_blank" rel="noopener">Hamro Patro ↗</a></div></div><div class="selecteddate"><strong>'+fmt(day,{weekday:'long',month:'long',day:'numeric'})+'</strong>'+(holidays[day]||festivals[day]?'<p>'+ (holidays[day]||festivals[day])+'</p>':'')+'</div>'
+ return '<button class="calday '+(sat||holiday?'off ':'')+(d===today()?'today ':'')+'" aria-pressed="'+(day===d)+'" aria-label="'+fmt(d,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+(event?' · '+event:'')+(e.length?' · '+e.map(x=>names[x.i]).join(', '):'')+'" onclick="day=\''+d+'\';render()"><strong>'+(bs?i+1:+d.slice(-2))+'</strong><small>'+fmt(d,{month:'short',day:'numeric'})+'</small><span class="calmarks">'+(e.length?'<i class="examdot"></i>':'')+(event?'<i class="eventdot"></i>':'')+'</span></button>'}).join('')
+ return '<div class="monthcal"><div class="row calhead"><button aria-label="Previous month" onclick="moveMonth(-1)">‹</button><div class="grow"><h2>'+title+'</h2><small>'+fmt(a,{month:'short',day:'numeric'})+' – '+fmt(offset(a,len-1),{month:'short',day:'numeric',year:'numeric'})+(bs?'':' · AD calendar')+'</small></div><button aria-label="Next month" onclick="moveMonth(1)">›</button></div><div class="calgrid" data-month="'+a+'">'+cells+'</div><div class="row wrap calfoot"><small><i class="examdot"></i> Exam &nbsp; <i class="eventdot"></i> Festival / holiday</small><button onclick="day=today();render()">Today</button><a href="https://www.hamropatro.com/calendar/2083/9" target="_blank" rel="noopener">Hamro Patro ↗</a></div></div><div class="selecteddate"><strong>'+fmt(day,{weekday:'long',month:'long',day:'numeric'})+'</strong>'+(holidays[day]||festivals[day]?'<p>'+ (holidays[day]||festivals[day])+'</p>':'')+'</div>'
 }
 
 function agenda(){
@@ -249,12 +249,14 @@ const $=s=>document.querySelector(s),names=['Calculus II','DBMS','Operating Syst
 let state={done:{},tasks:{},exams:[['2026-12-28','2026-12-29','2026-12-31','2027-01-01','2027-01-04','2027-01-05'],[],[]]},tab=3,s=3,day=today(),exam=0
 const unit=(i,j)=>i===0&&j===5?7:j+1,keys=data.map((a,i)=>a.map((u,j)=>u.slice(1).map((_,k)=>i+'-'+j+'-'+k))),count=a=>a.filter(k=>state.done[k]).length,pct=(n,t)=>Math.round(1000*n/t)/10,rem=a=>pct(a.length-count(a),a.length)+'%',escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;'),bar=a=>'<div class=bar><i style="width:'+pct(count(a),a.length)+'%"></i></div>'
 function render(){
+const oldCal=document.querySelector('.calgrid'),oldScroll=oldCal?.scrollLeft,oldMonth=oldCal?.dataset.month;
 let all=keys.flat(2),n=count(all)
 $('#total').textContent=rem(all)+' remaining'
 $('#stats').textContent=n+' of '+all.length+' topics complete  ·  '+(all.length-n)+' left across 6 subjects'
 $('#fill').style.width=pct(n,all.length)+'%'
 navigation()
 $('#view').innerHTML=tab===0?syllabus():tab===1?daily():tab===2?dates():agenda()
+const newCal=document.querySelector('.calgrid');if(newCal){if(oldMonth===newCal.dataset.month&&oldScroll!=null)newCal.scrollLeft=oldScroll;else {const selected=newCal.querySelector('[aria-pressed=true]');if(selected)newCal.scrollLeft=selected.offsetLeft-newCal.offsetLeft-newCal.clientWidth/2+selected.offsetWidth/2;}}
 if(tab===0){let a=$('.subject.on');a.parentElement.scrollLeft=a.offsetLeft-a.parentElement.offsetLeft-10}
 }
 function syllabus(){
