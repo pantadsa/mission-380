@@ -1047,30 +1047,11 @@ function collegeDate(date) {
   return bsMonthNames[i] + ' ' + (within + 1);
 }
 
-// A separate selection keeps tasks, exams and study totals anchored to today.
-let collegeSelection = null;
-function showCollegeDate(date, control) {
-  collegeSelection = date === today() ? null : date;
-  const panel = document.getElementById('college-day');
-  panel.innerHTML = collegePanel();
-  panel.querySelector(control || '[aria-pressed="true"]').focus({ preventScroll: true });
-}
 function collegePeriods(date) {
   const periods = wsClassesFor(date);
   if (!periods.length) {
-    const next = Array.from({ length: 14 }, (_, i) => offset(date, i + 1)).find(
-      (d) => wsClassesFor(d).length,
-    );
-    const reason = holidays[date] ? wsEsc(holidays[date]) + ' · No classes' : 'No classes scheduled';
-    const jump = next
-      ? wsButton(
-          'Next class day · ' + collegeDate(next),
-          'right',
-          `showCollegeDate(${wsArg(next)})`,
-          'ws-text-btn',
-        )
-      : '';
-    return `<div class="period-empty"><span>${reason}</span>${jump}</div>`;
+    const message = holidays[date] ? wsEsc(holidays[date]) + ' · No classes' : 'No classes scheduled';
+    return `<span class="period-empty">${message}</span>`;
   }
   const now = date === today() ? clock() : '';
   const next = now ? periods.findIndex(([a, , , info]) => info && a > now) : -1;
@@ -1085,30 +1066,23 @@ function collegePeriods(date) {
   return `<ol class="day-periods">${rows.join('')}</ol>`;
 }
 function collegePanel() {
-  const current = today(),
-    date = collegeSelection || current;
-  const options = Array.from({ length: 7 }, (_, i) => {
-    const d = offset(date, i - 3);
-    return `<button type="button" class="college-date" aria-pressed="${d === date}"${d === current ? ' aria-current="date"' : ''}
-      onclick="showCollegeDate(${wsArg(d)})"><span>${fmt(d, { weekday: 'short' })}</span> <strong>${collegeDate(d)}</strong></button>`;
-  }).join('');
-  const arrow = (dir, icon, label) =>
-    `<button type="button" class="day-${icon}" aria-label="${label} day"
-      onclick="showCollegeDate(${wsArg(offset(date, dir))},'.day-${icon}')">${wsIcon(icon)}</button>`;
-  const caption = fmt(date, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
-  return `<header><div><h2>College routine</h2><small>Group ${state.group === 'B' ? 'B' : 'A'} · Nepal time</small></div>
-    <div class="row">${wsButton('Today', null, 'showCollegeDate(today())', 'ws-secondary')}
-    ${wsButton('Full week', 'arrow', 'go(13,' + wsArg(date) + ')', 'ws-text-btn')}</div></header>
-    <div class="college-dates" role="group" aria-label="Select a college day">
-    ${arrow(-1, 'left', 'Previous')}${options}${arrow(1, 'right', 'Next')}</div>
-    <div class="college-caption" aria-live="polite"><time datetime="${date}">${date === current ? 'Today · ' : ''}${caption}</time></div>
+  const date = today();
+  return `<header><h2>College routine</h2>
+    <time datetime="${date}">${fmt(date, { weekday: 'short' })} · ${collegeDate(date)}</time>
+    <small>Group ${state.group === 'B' ? 'B' : 'A'}</small></header>
     <div id="college-periods">${collegePeriods(date)}</div>`;
 }
 function updateCollegePeriods() {
-  const el = document.getElementById('college-periods');
-  // Days off have no changing period flags. Leave the next-day link in place.
-  if (!el?.querySelector('.day-periods') || (collegeSelection && collegeSelection !== today())) return;
-  const html = collegePeriods(today());
+  const panel = document.getElementById('college-day');
+  if (!panel) return;
+  const date = today();
+  if (panel.querySelector('time').dateTime !== date) {
+    panel.innerHTML = collegePanel();
+    return;
+  }
+  const el = panel.querySelector('#college-periods');
+  if (!el.querySelector('.day-periods')) return;
+  const html = collegePeriods(date);
   if (el.innerHTML !== html) el.innerHTML = html;
 }
 
