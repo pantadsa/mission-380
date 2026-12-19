@@ -150,8 +150,8 @@
     const short = studyBreakMinutes('short'), long = studyBreakMinutes('long');
     text(break5.querySelector('span'), short+'m');
     text(break15.querySelector('span'), long+'m');
-    break5.setAttribute('aria-label',short+' minute break');
-    break15.setAttribute('aria-label',long+' minute break');
+    break5.setAttribute('aria-label',short+'m · short break');
+    break15.setAttribute('aria-label',long+'m · long break');
     breakOptions.hidden = complete || !!br;
     break5.hidden = break15.hidden = complete || !!br;
   }

@@ -19,7 +19,7 @@ body.m380-flip-open { overflow: hidden; }
   outline: none;
   color-scheme: dark;
   touch-action: manipulation;
-  animation: m380-cinema-enter 420ms ease-out both;
+  animation: m380-cinema-enter 180ms ease-out both;
 }
 #mission-flip-clock::backdrop { background: #050706; }
 #mission-flip-clock.is-idle { cursor: none; }
@@ -400,3 +400,7 @@ body.m380-flip-open { overflow: hidden; }
   #mission-flip-clock *::before,
   #mission-flip-clock *::after { animation: none !important; transition: none !important; }
 }
+
+#mission-flip-clock .m380-flip-wordmark{display:flex;align-items:center;gap:5px;letter-spacing:-.025em;font:600 16px Inter,sans-serif;color:var(--text)}
+#mission-flip-clock .m380-flip-wordmark span{color:#b5c9b7}
+#mission-flip-clock .m380-flip-wordmark:before{content:"";width:24px;height:24px;margin-right:4px;background:url("/summit.svg") center/contain no-repeat}
