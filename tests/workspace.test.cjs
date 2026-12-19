@@ -38,6 +38,20 @@ vm.runInContext(fs.readFileSync('public/tracker.js','utf8'),ctx,{filename:'track
  assert.equal(run('wsTotals().count'),2);
  assert.equal(run('wsTotals().streak'),2);
  assert.equal(run('wsLongestStudyStreak()'),2);
+ // The college day is a Nepal civil date, independent of the device timezone.
+ assert.equal(run("collegeDate('2026-04-14')"),'BAISAKH 1');
+ assert.equal(run("collegeDate('2026-12-25')"),'POUSH 10');
+ assert.equal(run("collegeDate('2026-12-27')"),'POUSH 12');
+ assert.equal(run("collegeDate('2027-01-15')"),'MAGH 1');
+ assert.match(run("collegePeriods('2026-12-25')"),/Christmas Day · No classes/);
+ assert.match(run("collegePeriods('2026-12-27')"),/Next class day · POUSH 13/);
+ const savedNow=now;
+ now=Date.parse('2026-12-28T08:29:59+05:45');
+ assert.match(run("collegePeriods(today())"),/lesson current[^]*?DBMS[^]*?>Now<[^]*?Java[^]*?>Next</);
+ now+=1000;
+ assert.match(run("collegePeriods(today())"),/lesson current[^]*?08:30–10:00[^]*?Java[^]*?>Now</);
+ assert.doesNotMatch(run("collegePeriods('2026-12-29')"),/period-flag/);
+ now=savedNow;
  if(process.env.WRITE_FIXTURES)fs.mkdirSync('rendered',{recursive:true});
  const headings={0:'Subjects',1:'Tasks &amp; Goals',2:'Exam Schedule',3:'Good morning',4:'Study Timer',5:'Google Classroom',6:'AI Tools Hub',7:'Achievements',8:'Study Tracker',10:'Study History',11:'Settings',9:'Study Analytics',12:'Calendar',13:'College Routine',14:'Daily Routine',15:'Notes'};
  for(let i=0;i<=15;i++){
