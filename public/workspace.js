@@ -923,6 +923,195 @@ function dashboardCourses() {
     })
     .join('');
 }
+// Bikram Sambat month lengths from nepali-date-converter 3.4.2 (MIT).
+// See nepali-date-license.txt. Date keys represent Nepal calendar days, not device-local instants.
+const bsMonthNames = [
+  'BAISAKH',
+  'JESTHA',
+  'ASAR',
+  'SHRAWAN',
+  'BHADRA',
+  'ASHWIN',
+  'KARTIK',
+  'MANGSIR',
+  'POUSH',
+  'MAGH',
+  'FALGUN',
+  'CHAITRA',
+];
+const bsYearMonths = [
+  [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31], // 2000
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2001
+  [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2002
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2003
+  [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31], // 2004
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2005
+  [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2006
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2007
+  [31, 31, 31, 32, 31, 31, 29, 30, 30, 29, 29, 31], // 2008
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2009
+  [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2010
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2011
+  [31, 31, 31, 32, 31, 31, 29, 30, 30, 29, 30, 30], // 2012
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2013
+  [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2014
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2015
+  [31, 31, 31, 32, 31, 31, 29, 30, 30, 29, 30, 30], // 2016
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2017
+  [31, 32, 31, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2018
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31], // 2019
+  [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30], // 2020
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2021
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30], // 2022
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31], // 2023
+  [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30], // 2024
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2025
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2026
+  [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31], // 2027
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2028
+  [31, 31, 32, 31, 32, 30, 30, 29, 30, 29, 30, 30], // 2029
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2030
+  [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31], // 2031
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2032
+  [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2033
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2034
+  [30, 32, 31, 32, 31, 31, 29, 30, 30, 29, 29, 31], // 2035
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2036
+  [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2037
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2038
+  [31, 31, 31, 32, 31, 31, 29, 30, 30, 29, 30, 30], // 2039
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2040
+  [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2041
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2042
+  [31, 31, 31, 32, 31, 31, 29, 30, 30, 29, 30, 30], // 2043
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2044
+  [31, 32, 31, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2045
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2046
+  [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30], // 2047
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2048
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30], // 2049
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31], // 2050
+  [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30], // 2051
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2052
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30], // 2053
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31], // 2054
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2055
+  [31, 31, 32, 31, 32, 30, 30, 29, 30, 29, 30, 30], // 2056
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2057
+  [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31], // 2058
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2059
+  [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2060
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2061
+  [30, 32, 31, 32, 31, 31, 29, 30, 29, 30, 29, 31], // 2062
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2063
+  [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2064
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2065
+  [31, 31, 31, 32, 31, 31, 29, 30, 30, 29, 29, 31], // 2066
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2067
+  [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2068
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2069
+  [31, 31, 31, 32, 31, 31, 29, 30, 30, 29, 30, 30], // 2070
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2071
+  [31, 32, 31, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2072
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2073
+  [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30], // 2074
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2075
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30], // 2076
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31], // 2077
+  [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30], // 2078
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2079
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30], // 2080
+  [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31], // 2081
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2082
+  [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 2083
+  [31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30, 30], // 2084
+  [31, 32, 31, 32, 30, 31, 30, 30, 29, 30, 30, 30], // 2085
+  [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30], // 2086
+  [31, 31, 32, 31, 31, 31, 30, 30, 29, 30, 30, 30], // 2087
+  [30, 31, 32, 32, 30, 31, 30, 30, 29, 30, 30, 30], // 2088
+  [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30], // 2089
+  [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30], // 2090
+];
+const bsYearStarts = [0];
+for (const months of bsYearMonths) {
+  bsYearStarts.push(bsYearStarts.at(-1) + months.reduce((a, b) => a + b, 0));
+}
+function collegeDate(date) {
+  const elapsed = wsDaysUntil(date, '1943-04-14'); // Baisakh 1, 2000 BS
+  const yearIndex = bsYearStarts.findIndex((start) => start > elapsed) - 1;
+  if (yearIndex < 0) return fmt(date, { month: 'long', day: 'numeric' }) + ' AD';
+  let within = elapsed - bsYearStarts[yearIndex];
+  const months = bsYearMonths[yearIndex];
+  let i = 0;
+  while (within >= months[i]) within -= months[i++];
+  return bsMonthNames[i] + ' ' + (within + 1);
+}
+
+// A separate selection keeps tasks, exams and study totals anchored to today.
+let collegeSelection = null;
+function showCollegeDate(date, control) {
+  collegeSelection = date === today() ? null : date;
+  const panel = document.getElementById('college-day');
+  panel.innerHTML = collegePanel();
+  panel.querySelector(control || '[aria-pressed="true"]').focus({ preventScroll: true });
+}
+function collegePeriods(date) {
+  const periods = wsClassesFor(date);
+  if (!periods.length) {
+    const next = Array.from({ length: 14 }, (_, i) => offset(date, i + 1)).find(
+      (d) => wsClassesFor(d).length,
+    );
+    const reason = holidays[date] ? wsEsc(holidays[date]) + ' · No classes' : 'No classes scheduled';
+    const jump = next
+      ? wsButton(
+          'Next class day · ' + collegeDate(next),
+          'right',
+          `showCollegeDate(${wsArg(next)})`,
+          'ws-text-btn',
+        )
+      : '';
+    return `<div class="period-empty"><span>${reason}</span>${jump}</div>`;
+  }
+  const now = date === today() ? clock() : '';
+  const next = now ? periods.findIndex(([a, , , info]) => info && a > now) : -1;
+  const rows = periods.map(([start, end, name, info], index) => {
+    const current = now >= start && now < end;
+    const flag = current ? 'Now' : index === next ? 'Next' : '';
+    return `<li class="${info ? 'lesson' : 'interval'}${current ? ' current' : ''}">
+      <span class="period-time">${start}–${end}</span>
+      <div><strong>${wsEsc(name)}</strong>${info ? '<small>' + wsEsc(info) + '</small>' : ''}</div>
+      ${flag ? '<span class="period-flag">' + flag + '</span>' : ''}</li>`;
+  });
+  return `<ol class="day-periods">${rows.join('')}</ol>`;
+}
+function collegePanel() {
+  const current = today(),
+    date = collegeSelection || current;
+  const options = Array.from({ length: 7 }, (_, i) => {
+    const d = offset(date, i - 3);
+    return `<button type="button" class="college-date" aria-pressed="${d === date}"${d === current ? ' aria-current="date"' : ''}
+      onclick="showCollegeDate(${wsArg(d)})"><span>${fmt(d, { weekday: 'short' })}</span> <strong>${collegeDate(d)}</strong></button>`;
+  }).join('');
+  const arrow = (dir, icon, label) =>
+    `<button type="button" class="day-${icon}" aria-label="${label} day"
+      onclick="showCollegeDate(${wsArg(offset(date, dir))},'.day-${icon}')">${wsIcon(icon)}</button>`;
+  const caption = fmt(date, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+  return `<header><div><h2>College routine</h2><small>Group ${state.group === 'B' ? 'B' : 'A'} · Nepal time</small></div>
+    <div class="row">${wsButton('Today', null, 'showCollegeDate(today())', 'ws-secondary')}
+    ${wsButton('Full week', 'arrow', 'go(13,' + wsArg(date) + ')', 'ws-text-btn')}</div></header>
+    <div class="college-dates" role="group" aria-label="Select a college day">
+    ${arrow(-1, 'left', 'Previous')}${options}${arrow(1, 'right', 'Next')}</div>
+    <div class="college-caption" aria-live="polite"><time datetime="${date}">${date === current ? 'Today · ' : ''}${caption}</time></div>
+    <div id="college-periods">${collegePeriods(date)}</div>`;
+}
+function updateCollegePeriods() {
+  const el = document.getElementById('college-periods');
+  // Days off have no changing period flags. Leave the next-day link in place.
+  if (!el?.querySelector('.day-periods') || (collegeSelection && collegeSelection !== today())) return;
+  const html = collegePeriods(today());
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+
 function wsDashboard() {
   const t = wsTotals(),
     target = forestTarget() * 60,
@@ -958,6 +1147,7 @@ function wsDashboard() {
  <div><small>${wsIcon('flame')} Study streak</small><strong>${t.streak}</strong><span> ${t.streak === 1 ? 'day' : 'days'}</span></div>
  <button onclick="go(2)"><small>${wsIcon('exam')} Exam schedule ${wsIcon('arrow')}</small><b>${next ? names[next.i] : 'No upcoming exams'}</b><span>${next ? ' · ' + (next.d === t.d ? 'Today' : wsDaysUntil(next.d) + 'd left') : ''}</span></button>
  </div>
+ <section id="college-day" aria-label="Daily college routine">${collegePanel()}</section>
  <div class="desk">
  <section>${wsCardHead('Study activity', '', wsButton('Analytics', 'arrow', 'go(9)', 'ws-text-btn'))}
  <div class="ws-chart-summary"><strong>${wsTime(weekTotal)}</strong><span>Last 7 days</span></div>${wsChart(7)}</section>

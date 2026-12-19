@@ -59,7 +59,7 @@ const week=[
  ['1L LXP','1P LXP|5P SDL','break','2L ASV','0L TKT','break','4P YOD|3P SRS'],
  ['2L ASV','5L SDL','break','4L YOD','0L TKT'],[]
 ]
-function go(i,selectedDate=today()){if(!ready)return;if(tab===15&&i!==15){if(!flushNote())return;if(draft){draft=null;noteKey=null}}tab=wsNav.some(n=>n.id===i)?i:3;day=selectedDate;wsCloseDrawer();render();document.getElementById("view")?.focus({preventScroll:true});scrollTo(0,0)}
+function go(i,selectedDate=today()){if(!ready)return;if(tab===15&&i!==15){if(!flushNote())return;if(draft){draft=null;noteKey=null}}if(i===3)collegeSelection=null;tab=wsNav.some(n=>n.id===i)?i:3;day=selectedDate;wsCloseDrawer();render();document.getElementById("view")?.focus({preventScroll:true});scrollTo(0,0)}
 function navigation(){workspaceNavigation()}
 const fmt=(d,opts)=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{...opts,timeZone:'UTC'})
 const offset=(d,i)=>new Date(Date.parse(d)+i*86400000).toISOString().slice(0,10)
@@ -86,9 +86,18 @@ function monthFor(d){
 }
 function moveMonth(n){const [a,,len]=monthFor(day);day=offset(a,n<0?-1:len);render()}
 function pickDate(d){day=d;render()}
-let last=''
-setInterval(()=>{let stamp=today()+clock();if(stamp!==last){const midnight=last&&last.slice(0,10)!==today();if(midnight&&day===last.slice(0,10))day=today();last=stamp;if(ready&&([13,14].includes(tab)||midnight&&![11,15].includes(tab))&&!document.querySelector('dialog[open],#view :focus'))render()}},15000)
-;
+function refreshSchedule(){
+ const date=today(),stamp=date+clock()
+ if(!ready||last===stamp)return
+ const midnight=last&&last.slice(0,10)!==date
+ if(midnight&&day===last.slice(0,10))day=date
+ last=stamp
+ if(tab===3&&!midnight){updateCollegePeriods();return}
+ if(tab===3&&midnight&&collegeSelection===date)collegeSelection=null
+ if(([13,14].includes(tab)||midnight&&![11,15].includes(tab))&&!document.querySelector('dialog[open],#view :focus:not(#college-day button)'))render()
+}
+setInterval(refreshSchedule,15000)
+document.addEventListener('visibilitychange',refreshSchedule)
 const defaults=()=>['15:30 Assignments and notes','20:00 Study one new topic','21:45 Practise questions and revise'].map((t,i)=>[t,false,'base'+i])
 let base,owner,records={},pending={},revision=0,busy=false,ready=false,legacy=false
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
@@ -231,6 +240,7 @@ function render(){
 }
 function toggleTopic(key,value){let list=[...document.querySelectorAll('details')].map(x=>x.open),y=scrollY;state.done[key]=value;extras()['topicDate-'+key]=value?today():null;save();render();document.querySelectorAll('details').forEach((x,i)=>x.open=list[i]);scrollTo(0,y)}
 function tasks(){return state.tasks[day]??=defaults()}
+let last=today()+clock()
 startSync()
 
 function focusFullscreen(){if(document.getElementById('forestDigits')&&window.missionFlipClock){window.missionFlipClock.open();return}const el=document.getElementById('focusroom');if(document.fullscreenElement)document.exitFullscreen?.();else el?.requestFullscreen?.().catch(()=>{})}

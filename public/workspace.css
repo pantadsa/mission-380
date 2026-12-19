@@ -763,3 +763,72 @@ fieldset legend{color:var(--muted)}
 .forest-compact :is(.course-line,.activity-line,.today-task,.ws-topic,.ws-table td){min-height:0;padding-block:8px}
 .forest-compact .mast-copy{padding-block:20px}
 @media(max-width:880px){.ws-focus-heading>small{display:none}}
+
+/* Dashboard college routine */
+#college-day { container-type: inline-size; }
+#college-day header, .period-empty {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+}
+#college-day header small { display:block; margin-top:3px }
+#college-day header .row { gap:18px }
+#college-day header .ws-secondary { padding:6px 13px; font-size:12px }
+.college-dates {
+  margin-top:16px; display:grid; gap:5px;
+  grid-template-columns:40px repeat(7,minmax(0,1fr)) 40px;
+  align-items:stretch;
+}
+.college-dates button {
+  display:flex; flex-direction:column; gap:5px; padding:9px 1px;
+  background:transparent; border-color:transparent;
+}
+.college-dates button:hover { background:var(--surface-hover) }
+.college-date span { font-weight:450; color:var(--muted); font-size:12px }
+.college-date strong { letter-spacing:.035em; font-size:12px }
+.college-date[aria-current=date] span { color:var(--accent); font-weight:650 }
+.college-date[aria-pressed=true] {
+  background:color-mix(in srgb,var(--forest-accent) 16%,var(--surface));
+  border-color:color-mix(in srgb,var(--forest-accent) 62%,var(--border));
+}
+.college-date[aria-pressed=true] strong { color:var(--text) }
+.college-caption { margin:16px 0 10px; color:var(--muted); font-size:12px }
+.period-empty { border-top:1px solid var(--border); padding-top:10px; font-size:13px }
+.period-empty .ws-text-btn { color:var(--accent); flex-direction:row-reverse }
+.day-periods { list-style:none; display:flex; gap:0; padding:0; margin:0; border-top:1px solid var(--border) }
+.day-periods li { flex:1; min-width:0; position:relative; padding:14px 10px 0; border-left:1px solid var(--border) }
+.day-periods li:first-child { border:0; padding-left:0 }
+.day-periods li:last-child { padding-right:0 }
+.day-periods strong { display:block; font-size:13px; font-weight:550 }
+.day-periods small, .period-time { font-size:11px; color:var(--muted); display:block; font-weight:450 }
+.period-time { margin-bottom:6px; white-space:nowrap; font-variant-numeric:tabular-nums }
+.day-periods .interval { flex:.82; color:var(--muted) }
+.day-periods .current:before { content:''; position:absolute; inset:-1px 0 auto; height:2px; background:var(--accent) }
+.period-flag { font-size:11px; color:var(--accent); font-weight:640 }
+@container (max-width:880px) {
+ .day-periods { display:block }
+ .day-periods li,.day-periods li:first-child {
+   display:grid; grid-template-columns:100px 1fr auto; gap:10px; align-items:center; border-left:0;
+   border-bottom:1px solid var(--border-soft); padding:11px 0;
+ }
+ .day-periods li:last-child { border-bottom:0; padding-bottom:0 }
+ .day-periods .current:before { inset:6px auto 6px -9px; height:auto; width:2px }
+ .period-time { margin:0; font-size:12px }
+ .day-periods small { font-size:12px }
+}
+@container (max-width:765px) {
+ .college-dates { grid-template-columns:40px repeat(5,minmax(0,1fr)) 40px }
+ .college-date:nth-child(2),.college-date:nth-child(8) { display:none }
+}
+@container (max-width:565px) {
+ .college-dates { grid-template-columns:38px repeat(3,minmax(0,1fr)) 38px; gap:2px }
+ .college-date:nth-child(3),.college-date:nth-child(7) { display:none }
+ .college-date strong { font-size:11px; letter-spacing:0 }
+ #college-day header .row { gap:12px }
+ .period-empty { gap:3px }
+}
+@container (max-width:360px) {
+ .college-date strong { font-size:10px; line-height:1.35; max-width:9ch }
+ .day-periods li,.day-periods li:first-child { grid-template-columns:82px 1fr auto; gap:6px }
+ .period-time { font-size:11px }
+ #college-day header .row { gap:10px }
+ #college-day header .ws-secondary { padding-inline:8px }
+}
