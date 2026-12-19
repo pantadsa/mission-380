@@ -1,0 +1,252 @@
+const sources=["https://nec.edu.np/upload/syllabus/2_1_Calculus_11306.pdf#page=1","https://www.nec.edu.np/upload/syllabus/2_1_Database%20Management%20System_21681.pdf#page=1","https://www.nec.edu.np/upload/syllabus/2_1_Operating%20Systems_17710.pdf#page=1","https://nec.edu.np/upload/syllabus/2_1_Computer%20Graphics_47525.pdf#page=1","https://www.studocu.com/row/document/pokhara-university/electrical-and-electronics-engineering/digital-logic-syllabus-elx-110-bachelor-program/145096138","https://cybersamir.com/wp-content/uploads/2025/06/Advanced-Programming-with-JAVA.pdf#page=1"]
+const data=`Multiple integrals|Regions and multiple integration|Double integrals, Fubini, reversing order, Jacobians and polar form|Triple integrals in Cartesian, cylindrical and spherical coordinates, Dirichlet integral|Calculate areas and volumes
+Series solutions|Solve an ODE by power series|Legendre equation and polynomials, plot P₁ to P₃|Frobenius method, Bessel equation, properties and graphs of J₁ and J₂
+Laplace transforms|Direct and inverse transforms, existence, uniqueness, linearity and s-shift|Transform derivatives and integrals|Differentiate and integrate a transform|Step and periodic functions, t-shift|Use convolution to invert a transform|Solve initial value problems
+Vector calculus|Differentiate vector functions|Scalar and vector fields, gradient, directional derivative, divergence and curl|Evaluate and interpret path integrals|Potentials and path independence|Apply Green’s theorem|Compute surface integrals|Apply Stokes’ theorem|Apply Gauss’s divergence theorem
+Fourier series|Periodicity and symmetry|Expand over any 2π interval|General period 2L|Sine and cosine expansions for odd and even functions
+Partial differential equations|Recognize a PDE|Solve linear equations with constant coefficients|Conservation laws, breaking time, shocks, nonlinear transport and traffic
+#
+Database foundations|Why use a DBMS?|Compare files with databases|Abstraction levels and data independence|Schema versus instance|Distinguish DDL, DML and DCL|System architecture and two-tier vs three-tier apps
+ER and relational models|Read an ER model|Draw entities, attributes, roles, relationships and cardinality, model specialization, generalization and aggregation|Identify keys and weak entities|Understand relations|Convert an ER diagram into tables|Draw schemas with keys|Work through relational algebra
+SQL|Define and manipulate data|Write queries with filters, aliases, strings, ordering, sets, NULL and aggregates|Use subqueries|Choose natural, conditional or outer joins|Insert, update and delete rows|Create views and procedures
+Schema design|Enforce domain, entity and reference rules, assertions and triggers|Spot design problems|Dependencies and Armstrong’s rules|Compute dependency and attribute closures|Normalize through 1NF, 2NF, 3NF and BCNF|When to denormalize
+Security|Identify integrity and security breaches|Control access|Grant and revoke permissions|Restrict data with views
+Query optimization|Trace query processing|Rewrite equivalent expressions|Estimate execution costs|Choose efficient queries|Read execution plans
+Storage and indexing|Fixed and variable records|Compare heap, sequential and indexed layouts|Index with B+ trees|Index by hashing
+Transactions|Define transactions|Draw state transitions|Explain ACID|Test conflict and view serializability|Compare SQL isolation levels|Apply locking and graph protocols
+Recovery|Classify failures|Commit logs, checkpoints, undo and redo|Trace rollback, restart and commit optimization|Plan remote backups
+New database models|Compare NoSQL categories and benefits|Object databases and ORM|Distributed data|Ledgers, blockchain properties and cryptocurrency
+#
+OS foundations|Why an OS is needed|Processes, files, shell and system calls|Monolithic, layered, VM, client-server, microkernel and exokernel designs|OS history and types
+Processes and threads|Process states, PCB, concurrency and parallelism|IPC, races, critical sections, Dekker, Peterson, TSL, sleep and wakeup, semaphores, monitors, messages, classic synchronization problems, locks and timestamps|Compare preemptive and nonpreemptive scheduling, compute FCFS, SJF, SPN, SRTN and RR, review priority, real-time, fair share, guaranteed and lottery|Thread models, benefits, user vs kernel threads and processes
+Memory management|Storage hierarchy|Contiguous vs scattered allocation, physical vs logical memory|Partitions, addresses and fragmentation|Relocation and protection|Swapping, bitmaps, linked lists and management without swapping|Contiguous allocation strategies, internal vs external waste|Paging and hierarchical, hashed, inverted and shared tables|Virtual addresses, direct and block mapping, TLB, demand paging and thrashing|Trace FIFO, NRU, optimal, second chance, LRU, clock, working set and WSClock|Segmentation with and without paging|Coalescing and compaction
+Kernel|Kernel designs and types|Context switches, execution modes and implementation
+I/O management|Interrupt handling|Controllers, memory-mapped devices and DMA|Polling, interrupts, interfaces, drivers and I/O layers|Resource types and deadlock prevention|Banker’s algorithm, resource graphs, detection and recovery|RAID levels|RAM disks
+File systems|Blocking, buffering, descriptors, file structures, attributes and operations|Directory trees, paths and operations|Sequential and direct access, permissions and ACLs|Contiguous, linked and inode storage|Secure files and handle multimedia
+Modern systems|Real-time systems|Distributed systems|Cloud systems|Mobile systems|Deployment and security|Memory wall and performance limits
+#
+Graphics systems|What graphics does, applications and trends|Interactive input hardware|Screens, colour displays and print devices|Compare raster and random scanning architectures|Video controller functions|DAC and frame buffer layout|Graphics software and GPUs
+Scan conversion|Convert shapes to pixels|Draw lines using DDA and Bresenham|Rasterize circles|Rasterize ellipses|Fill polygons by scanline, boundary or flood fill
+2D transformations and viewing|Move, rotate, scale, shear and reflect|Use transformation matrices|Work in homogeneous coordinates|Combine transformations|Windowing and viewing stages|Map a window to a viewport|Clip lines with Cohen–Sutherland|Clip polygons with Sutherland–Hodgman
+3D graphics|3D axes and coordinates|Translate, rotate, resize and reflect in 3D|Model polygons, cubic splines, Bézier curves and surfaces, fractals|Build a viewing pipeline|Compare parallel and perspective views|Clip in three dimensions
+Visual realism|Remove hidden surfaces via back faces, Z-buffer, A-buffer, scanline and depth sorting|Ambient, diffuse and specular light, flat, Gouraud, Phong and fast Phong shading|Compare RGB and CMYK
+Standards and formats|Why portable graphics languages matter|Compare GKS and PHIGS|Software standards and language bindings|Recognize image formats|Visualize datasets
+OpenGL|Explain the OpenGL architecture|Use libraries for primitives, polygons, callbacks, input, transforms, projections and lighting
+#
+Digital fundamentals|Compare analog and digital signals|Compare continuous and digital systems|Represent numerical values|Understand digital bases
+Bases and codes|Decimal, binary, octal and hex|Convert between bases|Radix and diminished complements|Subtract with complements|BCD, 84−2−1, 2421, Excess-3 and Gray codes|Encode characters and instructions
+Boolean logic|Boolean rules, axioms and identities|Gates, functions and truth tables|Duality and complementation|Build functions from gates|Prove NAND and NOR universality
+Simplifying functions|Use Venn diagrams|Canonical vs standard expressions|K-maps with up to five inputs|Minimize gate count|Use don’t-care cells|Reduce SOP and POS with maps
+Combinational circuits|Follow a design procedure|Build adders and subtractors|Design code converters|Analyze a circuit|Implement using NAND or NOR|Build multilevel gate networks|Generate and check parity
+MSI and LSI|Integration scales|Parallel addition and subtraction|BCD addition|Compare magnitudes|Select and route data with MUX and DEMUX|Encode and decode|Program ROM and PLA
+Sequential logic|Clocked vs asynchronous circuits|Compare latches with RS, JK, D and T flip-flops, derive truth tables, excitation tables and equations|Trigger flip-flops|Draw state tables and diagrams|Reduce states and assign binary codes|Design and analyze clocked circuits|Master-slave operation
+Registers and counters|Registers and shift modes|Design synchronous counters up to four bits|Build asynchronous BCD ripple and mod counters|Ring counters|Identify races and output hazards
+#
+Java essentials|Architecture, classpath and a first program|Instantiate classes and use constructors|Packages and types|Branch with conditions|Choose access levels|Handle exceptions|Use collections
+Object-oriented Java|Review OOP principles|Parent and child classes and member visibility|Compare inheritance forms|Use extends and super|Overload vs override|Restrict classes and methods with final|Use abstract classes and methods|Cast up and down|Implement interfaces
+Desktop interfaces|AWT, applets, Swing hierarchy, containers and components|Arrange layouts|Add controls|Build menus and tooltips|Open frames and dialogs|Register event listeners|Respond to actions|Compare Swing with JavaFX|Arrange JavaFX layouts|Use JavaFX controls
+Network programming|IP, ports, TCP and UDP|Work with sockets|Use URL and URLConnection|Send mail with JavaMail|Explain RMI components|Run an RMI example|Explain CORBA components|Compare CORBA with RMI|Write IDL and a CORBA example
+JDBC|Trace JDBC components|Configure driver types|Manage statements and connections|Read results and handle errors|Execute DDL and DML|Prevent injection with prepared queries|Use RowSet and transactions|Apply escape syntax
+Servlets and JSP|Web apps and JSP basics|HTTP verbs and responses|Servlet lifecycle|Build with servlet APIs|Read form data|Process GET and POST|Connect servlets to a database|Maintain sessions and cookies
+Advanced Java|Map objects to tables|Use Hibernate|Explore web frameworks|Start with Spring Boot|Threads and concurrency|Singleton, Factory and Abstract Factory`.split('\n#\n').map(s=>s.split('\n').map(u=>u.split('|')))
+;
+const periods=['07:00','08:30','10:00','10:40','12:10','13:40','13:50','15:20']
+const week=[
+ [],
+ ['1L LXP','5L SDL','break','3P SRS|2P ASV','2L ASV','break','3L SRS'],
+ ['5P SDL|1P LXP','1L LXP','break','3L SRS','0L TKT','break','4L YOD'],
+ ['5L SDL','4L YOD','break','0L TKT','2P ASV|4P YOD','break','3L SRS'],
+ ['1L LXP','1P LXP|5P SDL','break','2L ASV','0L TKT','break','4P YOD|3P SRS'],
+ ['2L ASV','5L SDL','break','4L YOD','0L TKT'],[]
+]
+const glyphs=[
+'M3 10L12 3L21 10V21H15V14H9V21H3Z',
+'M4 5H10Q12 5 12 7Q12 5 14 5H21V20H14L12 21L10 20H3V5Z M12 7V21',
+'M3 6L5 8L9 3M12 6H21M3 16L5 18L9 13M12 16H21',
+'M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7M9 15L11 17L15 13']
+function go(i){tab=i;day=today();render();scrollTo(0,0)}
+function navigation(){
+ document.body.dataset.page=tab
+ if(tab!==3)$('#welcome').innerHTML=''
+ $('nav').innerHTML=[3,0,1,2].map((i,k)=>`<button class="${i===tab?'on':''}" onclick="go(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[k]}"/></svg>${['Today','Syllabus','Tasks','Exams'][k]}</button>`).join('')
+}
+const fmt=(d,opts)=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{...opts,timeZone:'UTC'})
+const offset=(d,i)=>new Date(Date.parse(d)+i*86400000).toISOString().slice(0,10)
+const clock=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kathmandu',hour:'2-digit',minute:'2-digit'})
+function classes(w){
+ return week[w].map((a,i)=>{
+ if(a==='break')return [periods[i],periods[i+1],i===2?'Lunch break':'Break']
+ let [id,type,,...staff]=a.split('|')[state.group==='B'?1:0]||a.split('|')[0]
+ return [periods[i],periods[i+1],names[id],(type==='L'?'Lecture':'Practical')+' · '+staff.join(''),colors[id]]
+ })
+}
+function agenda(){
+ const w=new Date(day).getUTCDay(),now=clock(),current=day===today(),list=classes(w)
+ const exams=state.exams.flatMap((set,j)=>set.map((d,i)=>({d,j,i}))).filter(x=>x?.d).sort((a,b)=>a.d.localeCompare(b.d))
+ const next=exams.find(x=>x.d>=today()),active=list.findIndex(([a,b])=>now<b)
+ const routine=[['06:00','Breakfast','Milk and sattu'],['10:00','Lunch','Dal, bhat and tarkari'],['15:30',w&&w<6?'Home · Assignments and notes':'Assignments and notes',''],...w===6?[]:[['16:30','Pre-workout','Egg, soya chunks, banana and coffee'],['17:20','Gym','Until 18:50']],['20:00','Dinner and study',([0,3,5].includes(w)?'Chicken · ':'')+'Revision at 21:45 · Finish at 23:00']]
+ const todo=tasks()
+ $('#welcome').innerHTML=`<div class="intro row wrap"><div class=grow><p>${fmt(today(),{weekday:'long',month:'long',day:'numeric'})} · Nepal time</p><h1>Good ${now<'12'?'morning':now<'17'?'afternoon':'evening'}, Aashish</h1></div>
+ ${next?`<button class=next onclick="exam=${next.j};go(2)"><span>${types[next.j]} · ${fmt(next.d,{month:'short',day:'numeric'})}</span><strong>${names[next.i]} · ${next.d===today()?'Today':(Date.parse(next.d)-Date.parse(today()))/86400000+' days left'}</strong></button>`:''}</div>
+ `;return `<div class=agenda><section>
+ <div class=row><div class=grow><h2>College routine</h2><p>CE-III · Morning · Fall 2026</p></div><div class=groups>${['A','B'].map(g=>`<button aria-label="Group ${g}" aria-pressed="${(state.group||'A')===g}" onclick="state.group='${g}';save();render()">${g}</button>`).join('')}</div></div>
+ <div class=days>${week.map((_,i)=>{let d=offset(day,i-w);return `<button aria-label="${fmt(d,{weekday:'long',month:'long',day:'numeric'})}" aria-pressed="${day===d}" onclick="day='${d}';render()">${fmt(d,{weekday:'short'})}<strong>${+d.slice(-2)}</strong></button>`}).join('')}</div>
+ ${exams.filter(x=>x.d===day).map(x=>`<div class=alert>${names[x.i]} · ${types[x.j]} ${x.j===0?'12:00–15:00':''}</div>`).join('')}
+ ${list.map(([a,b,t,info,c],i)=>`<div class="slot ${info?'':'pause'} ${current&&active===i?'live':''}" style="--tone:${c||'#94a9bc'}"><time>${a}<small>${b}</small></time><div class=grow><strong>${t}</strong>${info?`<p>${info}</p>`:''}</div>${current&&active===i?`<b>${now<a?'Next':'Now'}</b>`:''}</div>`).join('')||'<div class=free>No classes scheduled<br><small>Classes resume Monday at 07:00</small></div>'}
+ </section><div><section class=personal><div class=row><h2 class=grow>Daily routine</h2><small>${current?'Today':fmt(day,{weekday:'long'})}</small></div>
+ ${routine.map(([time,t,note])=>`<div class=habit><time>${time}</time><div>${t}<p>${note}</p></div></div>`).join('')}
+ <button class=tasklink onclick="tab=1;render();scrollTo(0,0)">View tasks <span>${todo.filter(t=>t[1]).length} / ${todo.length} done</span></button></section></div></div>`
+}
+let last=''
+setInterval(()=>{let stamp=today()+clock();if(stamp!==last){if(last&&day===last.slice(0,10))day=today();last=stamp;if(ready&&tab===3)render()}},15000)
+;
+const defaults=()=>['15:30 Assignments and notes','20:00 Study one new topic','21:45 Practise questions and revise'].map((t,i)=>[t,false,'base'+i])
+let base,owner,records={},pending={},revision=0,busy=false,ready=false,legacy=false
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+function encode(s){
+ const out={}
+ for(const [k,v] of Object.entries(s.done))out['d:'+k]=v
+ s.exams.forEach((row,i)=>row.forEach((v,j)=>{if(v!=null&&v!==base.exams[i][j])out['e:'+i+':'+j]=v}))
+ if(s.group)out.group=s.group
+ for(const [date,list] of Object.entries(s.tasks)){
+  const prefix='t:'+date+':', initial=defaults()
+  for(const [t,,id] of initial)out[prefix+id]=false
+  for(const item of list){
+   const [text,checked]=item
+   item[2]??=initial.find(([t,,id])=>t===text&&out[prefix+id]===false)?.[2]||crypto.randomUUID()
+   out[prefix+item[2]]=[text,checked]
+  }
+  for(const [t,,id] of initial)if(same(out[prefix+id],[t,false]))delete out[prefix+id]
+ }
+ return out
+}
+function decode(data){
+ const s=structuredClone(base)
+ for(const [key,v] of Object.entries(data)){
+  const [type,a,b]=key.split(':')
+  if(type==='d')s.done[a]=v
+  if(type==='group')s.group=v
+  if(type==='e')s.exams[a][b]=v
+  if(type==='t'){
+   const list=s.tasks[a]??=defaults()
+   const i=list.findIndex(t=>t[2]===b)
+   if(i>=0)list.splice(i,1)
+   if(v)list.push([...v,b])
+  }
+ }
+ return s
+}
+function status(msg,alert=false){
+ $('#sync').textContent=msg
+ $('#sync').classList.toggle('pending',alert)
+}
+function cache(){
+ try{localStorage.setItem('m380.queue.'+owner,JSON.stringify(pending))}
+ catch{$('#warn').textContent='Browser storage unavailable. Keep this tab open until synced.'}
+}
+function save(){
+ if(!ready)return
+ const before=encode(decode(records)),after=encode(state)
+ for(const k of new Set([...Object.keys(before),...Object.keys(after)])){
+  if(same(before[k],after[k]))continue
+  const [type,a,b]=k.split(':')
+  records[k]=pending[k]=after[k]??(type==='e'?base.exams[a][b]??'':b?.startsWith('base')?[defaults().find(t=>t[2]===b)[0],false]:false)
+ }
+ cache()
+ status('Saving…')
+ syncNow()
+}
+function refresh(){
+ const open=Array.from(document.querySelectorAll('details'),d=>d.open)
+ state=decode(records)
+ render()
+ document.querySelectorAll('details').forEach((d,i)=>{if(i<open.length)d.open=open[i]})
+}
+async function syncNow(){
+ if(busy)return
+ busy=true
+ try{
+  for(let tries=0;tries<6;tries++){
+   if(!ready||!Object.keys(pending).length||tries>0){
+    const response=await accountFetch('/api/progress',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+    if(!response.ok)throw Error()
+    const remote=await response.json()
+    if(!remote.owner||owner&&remote.owner!==owner){location.reload();return}
+    owner=remote.owner
+    if(!ready){
+     try{
+      pending=JSON.parse(localStorage.getItem('m380.queue.'+owner)||'{}')
+      const old=localStorage.getItem('m380')
+      if(old&&!localStorage.getItem('m380.imported')){
+       const previous=encode(JSON.parse(old))
+       for(const [k,v] of Object.entries(previous))if(!(k in remote.records)&&!(k in pending))pending[k]=v
+       cache()
+       legacy=true
+      }
+     }catch{$('#warn').textContent='Could not read old progress on this device.'}
+    }
+    const next={...remote.records,...pending}
+    const changed=!same(next,records)
+    if(ready&&changed&&$('#view form input[name=task]')?.value&&!Object.keys(pending).length){status('Update waiting');return}
+    records=next
+    revision=remote.revision
+    if(!ready||changed)refresh()
+    ready=true
+    $('#view').inert=false
+    $('#warn').querySelector('a')?.remove()
+   }
+   if(!Object.keys(pending).length){
+    if(legacy){try{localStorage.setItem('m380.imported','yes')}catch{} legacy=false}
+    status('✓ Synced')
+    return
+   }
+   const patch={...pending}
+   const res=await accountFetch('/api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner,revision,patch}),keepalive:JSON.stringify(patch).length<50000,signal:AbortSignal.timeout(12000)})
+   if(res.status===409)continue
+   if(!res.ok)throw Error()
+   revision=(await res.json()).revision
+   for(const k in patch)if(same(patch[k],pending[k]))delete pending[k]
+   cache()
+   if(!Object.keys(pending).length){if(legacy){try{localStorage.setItem('m380.imported','yes')}catch{}legacy=false}status('✓ Synced');return}
+  }
+  throw Error()
+ }catch{
+  status('Retry sync',true)
+  if(!ready)$('#warn').innerHTML='<a href="/">Reload to reconnect</a>'
+ }finally{busy=false}
+}
+function startSync(){
+ base=structuredClone(state)
+ $('#view').inert=true
+ syncNow()
+ addEventListener('online',syncNow)
+ addEventListener('focus',syncNow)
+ setInterval(()=>{if(!document.hidden)syncNow()},20000)
+}
+;
+const $=s=>document.querySelector(s),names=['Calculus II','DBMS','Operating Systems','Computer Graphics','Digital Logic','Java'],full=[names[0],'Database Management System',...names.slice(2,5),'Advanced Programming with Java'],codes=['MTH 210','CMP 222','CMP 232','CMP 234','ELX 110','CMP 228'],colors=['#b599ff','#62b7ff','#ffbe70','#55e6b4','#ff90a6','#88d4f4'],icons=['∫','▤','⚙','◇','01','☕'],today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kathmandu'}),types=['Unit test','Pre-board','University board']
+let state={done:{},tasks:{},exams:[['2026-12-28','2026-12-29','2026-12-31','2027-01-01','2027-01-04','2027-01-05'],[],[]]},tab=3,s=3,day=today(),exam=0
+const unit=(i,j)=>i===0&&j===5?7:j+1,keys=data.map((a,i)=>a.map((u,j)=>u.slice(1).map((_,k)=>i+'-'+j+'-'+k))),count=a=>a.filter(k=>state.done[k]).length,pct=(n,t)=>Math.round(1000*n/t)/10,rem=a=>pct(a.length-count(a),a.length)+'%',escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;'),bar=a=>'<div class=bar><i style="width:'+pct(count(a),a.length)+'%"></i></div>'
+function render(){
+let all=keys.flat(2),n=count(all)
+$('#total').textContent=rem(all)+' remaining'
+$('#stats').textContent=n+' of '+all.length+' topics complete  ·  '+(all.length-n)+' left across 6 subjects'
+$('#fill').style.width=pct(n,all.length)+'%'
+navigation()
+$('#view').innerHTML=tab===0?syllabus():tab===1?daily():tab===2?dates():agenda()
+if(tab===0){let a=$('.subject.on');a.parentElement.scrollLeft=a.offsetLeft-a.parentElement.offsetLeft-10}
+}
+function syllabus(){
+let a=keys[s].flat()
+return `<div class=grid><div><h2>My subjects</h2><article>${names.map((t,i)=>{let b=keys[i].flat();return `<button class="subject ${i===s?'on':''}" style="--c:${colors[i]}" onclick="s=${i};render()"><span class=icon>${icons[i]}</span><div class=grow><strong>${t}</strong>${bar(b)}</div><small><b>${rem(b)}</b><br>left</small></button>`}).join('')}</article></div>
+<section><div class=row><span class=grow><small>${codes[s]} · ${data[s].length} units</small><h2>${full[s]}</h2></span><a target=_blank rel=noopener href="${sources[s]}">Source ↗</a></div>
+<div class=bar style="height:7px;margin-top:16px"><i style="width:${pct(count(a),a.length)}%"></i></div>
+<div class=row><small class=grow>${count(a)} / ${a.length} complete</small><b>${rem(a)} left</b></div>
+${data[s].map(([title,...items],j)=>{let b=keys[s][j],u=unit(s,j);return `<details ${j===0?'open':''}><summary><code>${String(u).padStart(2,'0')}</code><span class=grow>${title}</span><small>${count(b)}/${b.length} · ${rem(b)} left</small></summary>${items.map((t,k)=>`<label><input type=checkbox ${state.done[b[k]]?'checked':''} onchange="toggleTopic('${b[k]}',this.checked)"><code>${u}.${k+1}</code><span>${t}</span></label>`).join('')}</details>`}).join('')}
+<p style="margin-top:16px">Nested material is grouped by section. ${['The outline labels partial differential equations as Unit VII after V.','Section numbers combine each unit and its item number.','Bullets are numbered in order. Threads is shown as 2.4 because the outline repeats 2.3.','','Section numbers follow the order of the course outline.',''][s]}</p></section></div>`
+}
+function toggleTopic(key,value){let list=[...document.querySelectorAll('details')].map(x=>x.open),y=scrollY;state.done[key]=value;save();render();document.querySelectorAll('details').forEach((x,i)=>x.open=list[i]);scrollTo(0,y)}
+function tasks(){return state.tasks[day]??=defaults()}
+function daily(){let a=tasks();return `<section><div class="row wrap"><h2 class=grow>Daily plan</h2><input aria-label="Plan date" type=date value="${day}" onchange="if(this.value){day=this.value;render()}"></div><p>${a.filter(t=>t[1]).length} of ${a.length} tasks complete · Nepal time</p><form class="row wrap" onsubmit="event.preventDefault();if(this.task.value.trim()){tasks().push([this.time.value+' '+this.task.value.trim(),false,crypto.randomUUID()]);save();render()}"><input type=time aria-label=Time name=time value="20:00" required><input type=text class=grow name=task placeholder="e.g. CG 2.2 · Practise DDA" required><button class=action>+ Add task</button></form>${a.map((t,i)=>[t[0],t[1],i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([t,v,i])=>`<div class=row><label class=grow><input type=checkbox ${v?'checked':''} onchange="tasks()[${i}][1]=this.checked;save();render()"><span>${escapeText(t)}</span></label><button aria-label="Remove task" onclick="tasks().splice(${i},1);save();render()">×</button></div>`).join('')}</section>`}
+function dates(){return `<section><div class="row wrap"><h2 class=grow>Exam schedule</h2><select aria-label="Exam type" onchange="exam=this.selectedIndex;render()">${types.map((v,i)=>'<option '+(exam===i?'selected':'')+'>'+v+'</option>').join('')}</select></div><p>${exam===0?'12 PM – 3 PM · Nepal time':'Add dates when announced'}</p>${names.map((t,i)=>{let d=state.exams[exam][i]||'',days=(Date.parse(d)-Date.parse(today()))/86400000;return `<div class="line row wrap"><div class=grow><strong>${t}</strong><p>${rem(keys[i].flat())} of course left</p></div><b>${!d?'Unscheduled':days<0?'Past':days===0?'Today':days+'d left'}</b><input type=date aria-label="${t} date" value="${d}" onchange="state.exams[exam][${i}]=this.value;save();render()"></div>`}).join('')}</section>`}
+startSync()
