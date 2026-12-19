@@ -88,3 +88,37 @@ form input[type=text]{order:-1}
 .calgrid{display:flex;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#37534e transparent;gap:6px;padding:3px 0 8px;position:relative;scroll-snap-type:x proximity}.calday{flex:0 0 58px;min-height:54px;scroll-snap-align:center}.monthcal{padding:10px;margin:12px 0 6px}.calhead{margin-bottom:7px}.calhead h2{font-size:16px}.calfoot{margin-top:3px}.selecteddate{padding:8px 0}.calday strong{font-size:17px}
 
 .schedulepicker{margin:16px 0 8px;padding:14px;border:1px solid #283745;background:#0c141d;border-radius:16px}.schedulepicker h2{font-size:22px;margin:4px 0}.schedulepicker p{color:#68e5b5}.schedulepicker .calendartrigger{font-size:21px;padding:9px 14px}.datecontrols{margin-top:12px}.datecontrols button{padding:7px 13px}.schedulepicker .monthcal{margin:12px 0 0;padding:8px}.schedulepicker .calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));overflow:visible;gap:3px;scroll-snap-type:none}.schedulepicker .calday{min-height:48px;padding:3px 0}.schedulepicker .calday strong{font-size:16px}.schedulepicker .calday small{font-size:9px}.selecteddate:has(p){padding:6px 0}.selecteddate:not(:has(p)){display:none}
+
+/* Mission 3.80 — refined app interface */
+:root{color-scheme:dark}
+body{background:radial-gradient(ellipse at 50% -15%,#16342f 0,transparent 42%),#090e14;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{border-bottom:1px solid #ffffff0c;gap:16px}
+header>strong{letter-spacing:-.7px;font-size:20px}
+nav button{border-radius:12px;transition:background .15s,color .15s}
+nav button.on{background:#183c33;color:#75f1c4}
+main{padding-top:12px}
+section,article{border:1px solid #263440;border-radius:20px;background:linear-gradient(145deg,#151f29,#101820);box-shadow:0 8px 24px #0002}
+section h2{letter-spacing:-.45px}
+aside{border-radius:22px;border:1px solid #31534b;background:linear-gradient(115deg,#143b32,#14282d 70%);box-shadow:0 10px 30px #0003}
+aside h1{font-size:clamp(1.6rem,3vw,2.2rem);font-weight:750}
+aside .tag{letter-spacing:1.5px;color:#9be6cd}
+.bar{background:#ffffff12;border-radius:20px}.bar i{background:linear-gradient(90deg,#36cfa0,#8bf1c8);border-radius:20px}
+.intro p{font-size:12px;letter-spacing:.35px}.intro h1{font-weight:750}
+.next{border-radius:16px;background:#211f32;border-color:#403654}
+.schedulepicker{background:linear-gradient(135deg,#142a28,#101a23);border-color:#2c4a43;padding:16px}
+.schedulepicker small{letter-spacing:1.3px;font-size:10px;font-weight:700;color:#a2b7b4}
+.schedulepicker h2{font-size:clamp(19px,3vw,25px);letter-spacing:-.6px}
+.schedulepicker .calendartrigger{background:#21443b;color:#8cf5ce;border:1px solid #365e50;border-radius:13px}
+.datecontrols button{background:#ffffff08;border-color:#ffffff13;border-radius:10px}
+.datecontrols button:hover{background:#24483d}
+.slot,.habit{border-bottom-color:#ffffff0d;padding-block:15px}
+.slot .grow{border-left-width:3px}.slot strong{font-weight:650}.slot p,.habit p{font-size:12px}
+.slot.live{background:#17332b;border-radius:12px;padding-inline:9px}
+.habit time{font-weight:650;font-size:13px}
+.free{padding:28px 12px;margin-top:12px;border:1px dashed #34454f;border-radius:14px;background:#0c141b;color:#b5c6d1}
+.tasklink{border-radius:12px;padding:13px}
+.groups{border:1px solid #26343d}.groups button{border-radius:9px}
+.subject{border-radius:14px}.subject.on{background:#1a332e}
+details{border-radius:14px}summary{background:#1b2732}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #78edc5;outline-offset:3px}
+@media(max-width:780px){main{padding-top:4px}header{gap:8px}section{border-radius:18px;padding:15px}aside{border-radius:18px}.schedulepicker{padding:12px}nav{background:#101820f5}nav button.on{background:#19392f}nav button{border-radius:12px}.agenda{gap:14px}.slot,.habit{padding-block:12px}}
