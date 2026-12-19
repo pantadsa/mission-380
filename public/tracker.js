@@ -59,7 +59,7 @@ const week=[
  ['1L LXP','1P LXP|5P SDL','break','2L ASV','0L TKT','break','4P YOD|3P SRS'],
  ['2L ASV','5L SDL','break','4L YOD','0L TKT'],[]
 ]
-function go(i,selectedDate=today()){if(!ready)return;if(tab===15&&i!==15){if(!flushNote())return;if(draft){draft=null;noteKey=null}}if(i===3)collegeSelection=null;tab=wsNav.some(n=>n.id===i)?i:3;day=selectedDate;wsCloseDrawer();render();document.getElementById("view")?.focus({preventScroll:true});scrollTo(0,0)}
+function go(i,selectedDate=today()){if(!ready)return;if(tab===15&&i!==15){if(!flushNote())return;if(draft){draft=null;noteKey=null}}tab=wsNav.some(n=>n.id===i)?i:3;day=selectedDate;wsCloseDrawer();render();document.getElementById("view")?.focus({preventScroll:true});scrollTo(0,0)}
 function navigation(){workspaceNavigation()}
 const fmt=(d,opts)=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{...opts,timeZone:'UTC'})
 const offset=(d,i)=>new Date(Date.parse(d)+i*86400000).toISOString().slice(0,10)
@@ -92,9 +92,8 @@ function refreshSchedule(){
  const midnight=last&&last.slice(0,10)!==date
  if(midnight&&day===last.slice(0,10))day=date
  last=stamp
- if(tab===3&&!midnight){updateCollegePeriods();return}
- if(tab===3&&midnight&&collegeSelection===date)collegeSelection=null
- if(([13,14].includes(tab)||midnight&&![11,15].includes(tab))&&!document.querySelector('dialog[open],#view :focus:not(#college-day button)'))render()
+ if(tab===3)updateCollegePeriods()
+ if(([13,14].includes(tab)||midnight&&![11,15].includes(tab))&&!document.querySelector('dialog[open],#view :focus'))render()
 }
 setInterval(refreshSchedule,15000)
 document.addEventListener('visibilitychange',refreshSchedule)

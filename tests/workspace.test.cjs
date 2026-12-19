@@ -44,10 +44,14 @@ vm.runInContext(fs.readFileSync('public/tracker.js','utf8'),ctx,{filename:'track
  assert.equal(run("collegeDate('2026-12-27')"),'POUSH 12');
  assert.equal(run("collegeDate('2027-01-15')"),'MAGH 1');
  assert.match(run("collegePeriods('2026-12-25')"),/Christmas Day · No classes/);
- assert.match(run("collegePeriods('2026-12-27')"),/Next class day · POUSH 13/);
+ assert.match(run("collegePeriods('2026-12-27')"),/No classes scheduled/);
  const savedNow=now;
  now=Date.parse('2026-12-28T08:29:59+05:45');
  assert.match(run("collegePeriods(today())"),/lesson current[^]*?DBMS[^]*?>Now<[^]*?Java[^]*?>Next</);
+ assert.match(run("collegePanel()"),/Practical · SRS/);
+ run("state.group='B'");
+ assert.match(run("collegePanel()"),/Practical · ASV/);
+ run("state.group='A'");
  now+=1000;
  assert.match(run("collegePeriods(today())"),/lesson current[^]*?08:30–10:00[^]*?Java[^]*?>Now</);
  assert.doesNotMatch(run("collegePeriods('2026-12-29')"),/period-flag/);
