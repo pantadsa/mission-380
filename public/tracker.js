@@ -64,7 +64,7 @@ const glyphs=[
 'M4 5H10Q12 5 12 7Q12 5 14 5H21V20H14L12 21L10 20H3V5Z M12 7V21',
 'M3 6L5 8L9 3M12 6H21M3 16L5 18L9 13M12 16H21',
 'M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7M9 15L11 17L15 13']
-function go(i){tab=i;day=today();render();scrollTo(0,0)}
+function go(i){calendarOpen=false;calendarMonth=null;tab=i;day=today();render();scrollTo(0,0)}
 function navigation(){
  document.body.dataset.page=tab
  if(tab!==3)$('#welcome').innerHTML=''
@@ -94,11 +94,17 @@ function monthFor(d){
  return [a,fmt(d,{month:'long',year:'numeric'}),(Date.parse(end)-Date.parse(a))/86400000,false]
 }
 function moveMonth(n){const [a,,len]=monthFor(day);day=offset(a,n<0?-1:len);render()}
+let calendarOpen=false, calendarMonth=null
+function toggleCalendar(){calendarOpen=!calendarOpen;calendarMonth=day;render()}
+function pickDate(d){day=d;calendarOpen=false;calendarMonth=null;render()}
+function browseCalendar(n){const [a,,len]=monthFor(calendarMonth||day);calendarMonth=offset(a,n<0?-1:len);render()}
 function monthly(exams){
- const [a,title,len,bs]=monthFor(day),pad=new Date(a).getUTCDay()
+ const [a,title,len,bs]=monthFor(calendarMonth||day),pad=new Date(a).getUTCDay()
  const cells=Array.from({length:len},(_,i)=>{const d=offset(a,i),e=exams.filter(x=>x.d===d),holiday=holidays[d],event=holiday||festivals[d],sat=new Date(d).getUTCDay()===6
- return '<button class="calday '+(sat||holiday?'off ':'')+(d===today()?'today ':'')+'" aria-pressed="'+(day===d)+'" aria-label="'+fmt(d,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+(event?' · '+event:'')+(e.length?' · '+e.map(x=>names[x.i]).join(', '):'')+'" onclick="day=\''+d+'\';render()"><strong>'+(bs?i+1:+d.slice(-2))+'</strong><small>'+fmt(d,{month:'short',day:'numeric'})+'</small><span class="calmarks">'+(e.length?'<i class="examdot"></i>':'')+(event?'<i class="eventdot"></i>':'')+'</span></button>'}).join('')
- return '<div class="monthcal"><div class="row calhead"><button aria-label="Previous month" onclick="moveMonth(-1)">‹</button><div class="grow"><h2>'+title+'</h2><small>'+fmt(a,{month:'short',day:'numeric'})+' – '+fmt(offset(a,len-1),{month:'short',day:'numeric',year:'numeric'})+(bs?'':' · AD calendar')+'</small></div><button aria-label="Next month" onclick="moveMonth(1)">›</button></div><div class="calgrid" data-month="'+a+'">'+cells+'</div><div class="row wrap calfoot"><small><i class="examdot"></i> Exam &nbsp; <i class="eventdot"></i> Festival / holiday</small><button onclick="day=today();render()">Today</button><a href="https://www.hamropatro.com/calendar/2083/9" target="_blank" rel="noopener">Hamro Patro ↗</a></div></div><div class="selecteddate"><strong>'+fmt(day,{weekday:'long',month:'long',day:'numeric'})+'</strong>'+(holidays[day]||festivals[day]?'<p>'+ (holidays[day]||festivals[day])+'</p>':'')+'</div>'
+ return '<button class="calday '+(sat||holiday?'off ':'')+(d===today()?'today ':'')+'" aria-pressed="'+(day===d)+'" aria-label="'+fmt(d,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+(event?' · '+event:'')+(e.length?' · '+e.map(x=>names[x.i]).join(', '):'')+'" onclick="pickDate(\''+d+'\')"><strong>'+(bs?i+1:+d.slice(-2))+'</strong><small>'+fmt(d,{month:'short',day:'numeric'})+'</small><span class="calmarks">'+(e.length?'<i class="examdot"></i>':'')+(event?'<i class="eventdot"></i>':'')+'</span></button>'}).join('')
+ const panel='<div class="monthcal"><div class="row calhead"><button aria-label="Previous month" onclick="browseCalendar(-1)">‹</button><div class="grow"><h2>'+title+'</h2><small>'+fmt(a,{month:'short',day:'numeric'})+' – '+fmt(offset(a,len-1),{month:'short',day:'numeric',year:'numeric'})+(bs?'':' · AD calendar')+'</small></div><button aria-label="Next month" onclick="browseCalendar(1)">›</button></div><div class="calgrid" data-month="'+a+'">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>'<span class="weekday">'+x+'</span>').join('')+'<span></span>'.repeat(pad)+cells+'</div><div class="row wrap calfoot"><small><i class="examdot"></i> Exam &nbsp; <i class="eventdot"></i> Festival / holiday</small><button onclick="pickDate(today())">Today</button><a href="https://www.hamropatro.com/calendar/2083/9" target="_blank" rel="noopener">Hamro Patro ↗</a></div></div>'; 
+ const [start,month,,isBS]=monthFor(day),bsDate=isBS?month.split(' ')[0]+' '+((Date.parse(day)-Date.parse(start))/86400000+1)+', '+month.split(' ')[1]:'';
+ return '<div class="schedulepicker"><div class="row"><div class="grow"><small>YOUR SCHEDULE</small><h2>'+fmt(day,{weekday:'long',month:'short',day:'numeric'})+'</h2><p>'+bsDate+'</p></div><button class="calendartrigger" aria-label="Toggle monthly calendar" aria-expanded="'+calendarOpen+'" onclick="toggleCalendar()">▦ '+(calendarOpen?'⌃':'⌄')+'</button></div><div class="row datecontrols"><button aria-label="Previous day" onclick="pickDate(offset(day,-1))">‹</button><button class="grow" onclick="pickDate(today())">Today</button><button aria-label="Next day" onclick="pickDate(offset(day,1))">›</button></div>'+(calendarOpen?panel:'')+'</div><div class="selecteddate"><strong>'+' '+'</strong>'+(holidays[day]||festivals[day]?'<p>'+ (holidays[day]||festivals[day])+'</p>':'')+'</div>'
 }
 
 function agenda(){
