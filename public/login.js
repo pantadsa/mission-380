@@ -4,9 +4,7 @@ const config={apiKey:'AIzaSyCYdRNDUQ9kqzbVxY7CkOKXko2AYJvxkAg',authDomain:'missi
 const auth=getAuth(initializeApp(config)), provider=new GoogleAuthProvider(), notice=document.querySelector('#notice'),login=document.querySelector('#login');
 provider.setCustomParameters({prompt:'select_account'});
 const ownerEmail='pantaashish2076@gmail.com';
-const authorizedEmails=new Set([ownerEmail,'pantaashish00@gmail.com','dilasha024@gmail.com']);
-const allowed=u=>Boolean(u?.emailVerified&&authorizedEmails.has(u.email?.toLowerCase()));
-
+const allowed=u=>Boolean(u?.emailVerified && u.email);
 let active;
 window.accountFetch=async(_,opts={})=>{
  const u=auth.currentUser;if(!allowed(u)||u.uid!==active?.uid)throw Error('Unauthorized');
@@ -26,7 +24,6 @@ window.accountFetch=async(_,opts={})=>{
 const $=id=>document.getElementById(id);
 const form=$('auth-form'), submit=$('auth-submit'), registerLink=$('auth-link-password'), resend=$('auth-resend');
 let mode='signin', busy=false, initialized=false, pendingVerification=null, canLink=false;
-const authorized=email=>authorizedEmails.has(email.trim().toLowerCase());
 function message(text='',kind=''){notice.textContent=text;notice.dataset.kind=kind}
 function controls(){
  const disabled=busy||!initialized||Boolean(active);
@@ -39,7 +36,7 @@ function view(next,clear=true){
  mode=next;canLink=false;registerLink.hidden=true;resend.hidden=true;
  const registration=mode==='register', reset=mode==='reset';
  $('auth-heading').textContent=registration?'Create your account.':reset?'Reset your password.':'Welcome back.';
- $('auth-description').textContent=registration?'Set up your private study workspace. Invitation required.':reset?'Enter your authorized email to receive a reset link.':'Sign in to your personal workspace.';
+ $('auth-description').textContent=registration?'Set up your private study workspace.':reset?'Enter your email to receive a reset link.':'Sign in to your personal workspace.';
  $('auth-name-field').hidden=!registration;$('auth-name').required=registration;
  $('auth-confirm-field').hidden=!registration;$('auth-confirm').required=registration;
  $('auth-password-field').hidden=reset;$('auth-password').required=!reset;
@@ -88,7 +85,7 @@ async function action(fn){
 async function persistence(){await setPersistence(auth,$('auth-remember').checked?browserLocalPersistence:browserSessionPersistence)}
 async function activate(u){
  if(active)return;
- if(!u?.email||!authorized(u.email)){if(u)await signOut(auth);message('This account has not been invited. Use an authorized email.','error');return}
+ if(!u?.email){if(u)await signOut(auth);message('Sign in with an email address.','error');return}
  const result=await u.getIdTokenResult(true);
  if(!['google.com','password'].includes(result.signInProvider)){await signOut(auth);message('Use Google or email and password to sign in.','error');return}
  if(!allowed(u)){
@@ -98,10 +95,10 @@ async function activate(u){
   return;
  }
  pendingVerification=null;resend.hidden=true;active=u;$('auth-password').value='';$('auth-confirm').value='';
- window.missionAccount=Object.freeze({displayName:u.displayName||(u.email===ownerEmail?'Aashish Pant':'Student'),legacyOwner:u.email===ownerEmail,provider:result.signInProvider});controls();login.disabled=true;submit.disabled=true;
+ window.missionAccount=Object.freeze({displayName:u.displayName||(u.email===ownerEmail?'Aashish Pant':'Student'),legacyOwner:u.email.toLowerCase()===ownerEmail,student:u.email.toLowerCase()!==ownerEmail,provider:result.signInProvider});controls();login.disabled=true;submit.disabled=true;
  window.classroomRestore?.();
  document.querySelector('#account').textContent=u.email;
- const script=document.createElement('script');script.src='/tracker.js?v=today1';
+ const script=document.createElement('script');script.src='/tracker.js?v=student1';
  script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false;document.title='Mission Study · Academic workspace'};
  script.onerror=()=>{message('Unable to load your workspace. Reload to retry.','error')};document.body.append(script);
 }
@@ -112,7 +109,6 @@ login.onclick=()=>action(async()=>{
 form.onsubmit=e=>{
  e.preventDefault();
  const email=$('auth-email').value.trim().toLowerCase(), password=$('auth-password').value, name=$('auth-name').value.trim();
- if(!authorized(email)){message('This email has not been invited. Use your authorized email.','error');return}
  if(mode==='register'&&(!name||password.length<8||password!==$('auth-confirm').value)){message(!name?'Enter your full name.':password.length<8?'Use at least 8 characters for your password.':'Passwords do not match.','error');return}
  action(async()=>{
   if(mode==='reset'){
@@ -137,7 +133,7 @@ form.onsubmit=e=>{
 };
 registerLink.onclick=()=>{
  const email=$('auth-email').value.trim().toLowerCase(),password=$('auth-password').value;
- if(!canLink||mode!=='register'||!authorized(email)||password.length<8||password!==$('auth-confirm').value){message('Enter your authorized email and matching passwords first.','error');return}
+ if(!canLink||mode!=='register'||!email||password.length<8||password!==$('auth-confirm').value){message('Enter your email and matching passwords first.','error');return}
  action(async()=>{
   if(auth.currentUser&&!active)await signOut(auth);
   await persistence();const result=await signInWithPopup(auth,provider);

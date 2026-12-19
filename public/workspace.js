@@ -444,7 +444,7 @@ function studySubjects(includeArchived = true) {
     id,
     name,
     code: codes[id],
-    color: wsSubjectColors[id],
+    color: wsSubjectColors[id % wsSubjectColors.length],
     builtIn: true,
     archived: false,
   }));
@@ -526,7 +526,7 @@ function wsSubjectIcon(x) {
     '<span class="ws-subject-icon" style="--subject:' +
     x.color +
     '">' +
-    wsIcon(x.builtIn ? ['book', 'layers', 'settings', 'layers', 'activity', 'book'][x.id] : 'book') +
+    wsIcon(x.builtIn ? ['book', 'layers', 'settings', 'layers', 'activity', 'book'][x.id % 6] : 'book') +
     '</span>'
   );
 }
@@ -798,6 +798,7 @@ function wsNextExam(subject = null) {
 function wsRoutineFor(date) {
   const saved = extras()['plan-' + date];
   if (Array.isArray(saved)) return saved;
+  if (studentPlan) return studentDaily();
   const w = new Date(date).getUTCDay();
   return [
     ['06:00', 'Breakfast', 'Milk and sattu'],
@@ -827,7 +828,7 @@ function wsToggleRoutine(date, index, value) {
   render();
 }
 function wsClassesFor(date) {
-  return holidays[date] ? [] : classes(new Date(date).getUTCDay());
+  return !studentPlan && holidays[date] ? [] : classes(new Date(date).getUTCDay());
 }
 function allTaskRows() {
   const d = today();
@@ -1050,7 +1051,8 @@ function collegeDate(date) {
 function collegePeriods(date) {
   const periods = wsClassesFor(date);
   if (!periods.length) {
-    const message = holidays[date] ? wsEsc(holidays[date]) + ' · No classes' : 'No classes scheduled';
+    const message =
+      !studentPlan && holidays[date] ? wsEsc(holidays[date]) + ' · No classes' : 'No classes scheduled';
     return `<span class="period-empty">${message}</span>`;
   }
   const now = date === today() ? clock() : '';
@@ -1069,7 +1071,7 @@ function collegePanel() {
   const date = today();
   return `<header><h2>College routine</h2>
     <time datetime="${date}">${fmt(date, { weekday: 'short' })} · ${collegeDate(date)}</time>
-    <small>Group ${state.group === 'B' ? 'B' : 'A'}</small></header>
+    <small>${studentPlan ? wsEsc(studentPlan.section || 'Nepal time') : 'Group ' + (state.group === 'B' ? 'B' : 'A')}</small></header>
     <div id="college-periods">${collegePeriods(date)}</div>`;
 }
 function updateCollegePeriods() {
@@ -1113,13 +1115,13 @@ function wsDashboard() {
   return `<div class="mast">
  <div class="mast-copy"><div class="eyebrow">${fmt(t.d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
  <h1>${greet}, ${wsEsc(wsProfileName().split(/\s+/)[0])}.</h1>
- <p>${wsEsc(subtitle)}</p>
+ <p>${wsEsc(studentPlan ? [studentPlan.college, studentPlan.semester, studentPlan.goal].filter(Boolean).join(' · ') || subtitle : subtitle)}</p>
  <div class="row wrap">${wsButton(forestRun || forestBreak ? 'Return to timer' : 'Start studying', 'play', 'go(4)', 'action')}${wsButton('Add task', 'plus', 'quickTask()', 'ws-secondary')}${wsButton('Add note', 'notes', 'newNote()', 'ws-secondary')}</div></div></div>
  <div class="today-strip">
  <div><small>${wsIcon('clock')} Study time today</small><strong>${wsTime(t.daily)}</strong><span> / ${wsTime(target)}</span>${wsProgress(percent)}</div>
  <div><small>${wsIcon('checkcircle')} Sessions today</small><strong>${sessions}</strong><span> completed</span></div>
  <div><small>${wsIcon('flame')} Study streak</small><strong>${t.streak}</strong><span> ${t.streak === 1 ? 'day' : 'days'}</span></div>
- <button onclick="go(2)"><small>${wsIcon('exam')} Exam schedule ${wsIcon('arrow')}</small><b>${next ? names[next.i] : 'No upcoming exams'}</b><span>${next ? ' · ' + (next.d === t.d ? 'Today' : wsDaysUntil(next.d) + 'd left') : ''}</span></button>
+ <button onclick="go(2)"><small>${wsIcon('exam')} Exam schedule ${wsIcon('arrow')}</small><b>${next ? wsEsc(names[next.i]) : 'No upcoming exams'}</b><span>${next ? ' · ' + (next.d === t.d ? 'Today' : wsDaysUntil(next.d) + 'd left') : ''}</span></button>
  </div>
  <section id="college-day" aria-label="Daily college routine">${collegePanel()}</section>
  <div class="desk">
@@ -1573,7 +1575,11 @@ function wsSubjectsPage() {
   const active = studySubjects(false),
     custom = studySubjects().filter((x) => !x.builtIn && !x.orphan);
   return (
-    wsHead('My Subjects', '', wsButton('Add subject', 'plus', 'wsSubjectEdit()', 'action')) +
+    wsHead(
+      'My Subjects',
+      '',
+      studentPlan ? studentEditButton(1) : wsButton('Add subject', 'plus', 'wsSubjectEdit()', 'action'),
+    ) +
     '<div class="ws-subject-overview">' +
     active
       .filter((x) => x.builtIn)
@@ -1608,11 +1614,13 @@ function wsSubjectsPage() {
     wsCardHead(
       full[s],
       codes[s] + ' · ' + data[s].length + ' units',
-      '<a class="ws-btn ws-secondary" href="' +
-        sources[s] +
-        '" target="_blank" rel="noopener">' +
-        wsIcon('external') +
-        ' Syllabus source</a>',
+      studentPlan
+        ? studentEditButton(1)
+        : '<a class="ws-btn ws-secondary" href="' +
+            sources[s] +
+            '" target="_blank" rel="noopener">' +
+            wsIcon('external') +
+            ' Syllabus source</a>',
     ) +
     '<div class="row"><strong>' +
     count(keys[s].flat()) +
@@ -2050,6 +2058,7 @@ function wsAchievements() {
   );
 }
 function wsTimetable() {
+  if (studentPlan) return studentWeek();
   const first = offset(day, -new Date(day).getUTCDay()),
     dates = Array.from({ length: 7 }, (_, i) => offset(first, i)),
     now = clock(),
@@ -2233,7 +2242,7 @@ function wsExams() {
     ) +
     '<div class="ob-exam-grid"><section class="ob-exam-hero"><div class="ob-date">' +
     wsEsc(types[exam]) +
-    (exam === 0 ? ' · 12:00–15:00 Nepal time' : '') +
+    (!studentPlan && exam === 0 ? ' · 12:00–15:00 Nepal time' : '') +
     '</div>' +
     (next
       ? '<div class="ob-exam-large"><strong>' +
@@ -2300,7 +2309,7 @@ function wsSettings() {
   const e = extras(),
     account = document.getElementById('account')?.textContent || 'Google account';
   return (
-    wsHead('Settings', '') +
+    wsHead('Settings', '', studentPlan ? studentEditButton() : '') +
     '<form class="ws-settings-form" onsubmit="event.preventDefault();wsSaveSettings(this)"><section>' +
     wsCardHead('Profile', '', '<img src="/summit.svg" width="30" alt="Mission Study">') +
     '<div class="ws-profile-card"><span class="ws-profile-avatar">' +
@@ -2319,11 +2328,17 @@ function wsSettings() {
     forestTarget() +
     '"></label><label>Weekly target (minutes)<input name="weekly" type="number" min="1" max="10080" required value="' +
     hoursGoal('week', 1260) +
-    '"></label></div></section><section><h2>Academic preferences</h2><div class="task-form-grid"><label>College group<select name="group"><option ' +
-    ((state.group || 'A') === 'A' ? 'selected' : '') +
-    '>A</option><option ' +
-    (state.group === 'B' ? 'selected' : '') +
-    '>B</option></select></label><label>Semester start<input name="semester" type="date" max="' +
+    '"></label></div></section><section><h2>Academic preferences</h2><div class="task-form-grid">' +
+    (studentPlan
+      ? '<p>' +
+        wsEsc([studentPlan.program, studentPlan.semester, studentPlan.section].filter(Boolean).join(' · ')) +
+        '</p>'
+      : '<label>College group<select name="group"><option ' +
+        ((state.group || 'A') === 'A' ? 'selected' : '') +
+        '>A</option><option ' +
+        (state.group === 'B' ? 'selected' : '') +
+        '>B</option></select></label>') +
+    '<label>Semester start<input name="semester" type="date" max="' +
     today() +
     '" required value="' +
     wsEsc(e.semesterStart || '2026-09-01') +
@@ -2382,7 +2397,7 @@ function wsSettings() {
     wsEsc(account) +
     '</p></div>' +
     wsButton('Sign out', 'logout', 'logout()', 'ws-secondary') +
-    '</div></section><section><h2>Privacy & security</h2><p>Only verified, invited accounts can sign in. Changes sync to your own workspace. Wait for Synced before signing out on a shared device.</p></section>'
+    '</div></section><section><h2>Privacy & security</h2><p>Only verified accounts can sign in. Changes sync to your own workspace. Wait for Synced before signing out on a shared device.</p></section>'
   );
 }
 function wsSaveSettings(f) {
@@ -2402,7 +2417,7 @@ function wsSaveSettings(f) {
     motivationOff: !f.elements.motivation.checked,
     remindersOff: !f.elements.reminders.checked,
   });
-  state.group = v('group');
+  if (!studentPlan) state.group = v('group');
   if (!forestRun && !forestBreak) {
     forestMinutes = studyDefaultMinutes();
     forestSummary = null;
@@ -2459,7 +2474,7 @@ function agenda() {
    .filter((x) => x.d === day)
    .map(
      (x) =>
-       `<button class="event-line" onclick="exam=${x.j};go(2)">${names[x.i]} · ${types[x.j]} ${x.j === 0 ? '12:00–15:00' : ''}</button>`,
+       `<button class="event-line" onclick="exam=${x.j};go(2)">${wsEsc(names[x.i])} · ${types[x.j]} ${!studentPlan && x.j === 0 ? '12:00–15:00' : ''}</button>`,
    )
    .join('')}
  ${plan.map((x) => `<button class="event-line" onclick="editPlanned('${x.date}',${x.i})">${x.t[1] ? '✓ ' : ''}${x.m.deadline === day ? 'Due today' : wsEsc(x.m.time)} · ${wsEsc(x.m.title)}</button>`).join('') || '<p>No tasks scheduled.</p>'}
@@ -2471,7 +2486,7 @@ function agenda() {
    )
    .join('')}
  ${wsButton('Daily routine', 'arrow', 'go(14,day)', 'ws-text-btn')}</section></div>
- <section>${wsCardHead('College routine', shortDate(day) + ' · Group ' + (state.group || 'A'), wsButton('Schedule', 'arrow', 'go(13,day)', 'ws-text-btn'))}${classListFor(day)}</section>`
+ <section>${wsCardHead('College routine', shortDate(day) + (studentPlan ? ' · Nepal time' : ' · Group ' + (state.group || 'A')), wsButton('Schedule', 'arrow', 'go(13,day)', 'ws-text-btn'))}${classListFor(day)}</section>`
   );
 }
 function classListFor(date) {
@@ -2484,7 +2499,8 @@ function classListFor(date) {
         ([a, b, t, info, c], i) =>
           `<div class="slot ${i === active ? 'live' : ''}" style="--tone:${c || '#78837b'}"><time>${a}<small>${b}</small></time><div class="grow"><strong>${wsEsc(t)}</strong><p>${wsEsc(info || 'Break')}</p></div>${i === active ? (now < a ? 'Next' : 'Now') : ''}</div>`,
       )
-      .join('') || wsEmpty('calendar', 'No classes scheduled', holidays[date] || 'No classes on this day.')
+      .join('') ||
+    wsEmpty('calendar', 'No classes scheduled', (!studentPlan && holidays[date]) || 'No classes on this day.')
   );
 }
 function routineEditor() {
