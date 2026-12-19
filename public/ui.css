@@ -76,3 +76,11 @@ form input[type=text]{order:-1}
 #gate #notice{font-size:.875rem;text-align:center}
 
 [hidden]{display:none!important}
+
+.monthcal{margin:18px 0 12px;background:#0c141d;border:1px solid #283745;border-radius:18px;padding:12px}
+.calhead{text-align:center;margin-bottom:14px}.calhead button{font-size:24px;padding:4px 12px}.calhead h2{margin:0}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.weekday{text-align:center;font-size:11px;color:#aab8c8;padding:5px 0}
+.calday{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:58px;padding:5px 1px;background:#16232e;border:1px solid transparent;border-radius:9px;color:#edf6ff}
+.calday strong{font-size:18px}.calday small{font-size:10px;white-space:nowrap}.calday.off strong{color:#ff939c}.calday.today{border-color:#5ce6b5}.calday[aria-pressed=true]{background:#55e6b4;color:#08271f}.calday[aria-pressed=true] small,.calday[aria-pressed=true] strong{color:#08271f}
+.calmarks{height:8px;display:flex;gap:4px;align-items:center}.examdot,.eventdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#bca4ff}.eventdot{background:#ffb86b}.calfoot{margin-top:10px;justify-content:space-between}.calfoot button{padding:5px 10px}.selecteddate{padding:12px 0;border-bottom:1px solid #283745}.selecteddate p{color:#ffbd88}
+@media(max-width:380px){.monthcal{padding:7px}.calgrid{gap:2px}.calday small{font-size:9px}.calday strong{font-size:16px}}

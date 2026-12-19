@@ -80,8 +80,29 @@ function classes(w){
  return [periods[i],periods[i+1],names[id],(type==='L'?'Lecture':'Practical')+' · '+staff.join(''),colors[id]]
  })
 }
+
+const bsMonths=[['2026-11-17','मंसिर २०८३',29],['2026-12-16','पुष २०८३',30],['2027-01-15','माघ २०८३',29]]
+const holidays={'2026-12-24':'Udhauli / Yomari Punhi','2026-12-25':'Christmas Day','2026-12-30':'Tamu Lhosar','2027-01-11':'Prithvi Jayanti','2027-01-15':'Maghe Sankranti'}
+const festivals={'2026-12-16':'Dhanu Sankranti','2026-12-20':'Mokshada Ekadashi','2027-01-01':'New Year / Topi Diwas','2027-02-11':'Saraswati Puja'}
+const nep=n=>String(n).replace(/[0-9]/g,d=>'०१२३४५६७८९'[d])
+function monthFor(d){
+ const bs=bsMonths.find(([a,,n])=>d>=a&&d<offset(a,n))
+ if(bs)return [...bs,true]
+ const first=d.slice(0,7)+'-01', next=new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7),1)).toISOString().slice(0,10)
+ const a=first<'2027-02-13'&&d>='2027-02-13'?'2027-02-13':first
+ const end=next>'2026-11-17'&&d<'2026-11-17'?'2026-11-17':next
+ return [a,fmt(d,{month:'long',year:'numeric'}),(Date.parse(end)-Date.parse(a))/86400000,false]
+}
+function moveMonth(n){const [a,,len]=monthFor(day);day=offset(a,n<0?-1:len);render()}
+function monthly(exams){
+ const [a,title,len,bs]=monthFor(day),pad=new Date(a).getUTCDay()
+ const cells=Array.from({length:len},(_,i)=>{const d=offset(a,i),e=exams.filter(x=>x.d===d),holiday=holidays[d],event=holiday||festivals[d],sat=new Date(d).getUTCDay()===6
+ return '<button class="calday '+(sat||holiday?'off ':'')+(d===today()?'today ':'')+'" aria-pressed="'+(day===d)+'" aria-label="'+fmt(d,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+(event?' · '+event:'')+(e.length?' · '+e.map(x=>names[x.i]).join(', '):'')+'" onclick="day=\''+d+'\';render()"><strong>'+(bs?nep(i+1):+d.slice(-2))+'</strong><small>'+fmt(d,{month:'short',day:'numeric'})+'</small><span class="calmarks">'+(e.length?'<i class="examdot"></i>':'')+(event?'<i class="eventdot"></i>':'')+'</span></button>'}).join('')
+ return '<div class="monthcal"><div class="row calhead"><button aria-label="Previous month" onclick="moveMonth(-1)">‹</button><div class="grow"><h2>'+title+'</h2><small>'+fmt(a,{month:'short',day:'numeric'})+' – '+fmt(offset(a,len-1),{month:'short',day:'numeric',year:'numeric'})+(bs?'':' · AD calendar')+'</small></div><button aria-label="Next month" onclick="moveMonth(1)">›</button></div><div class="calgrid">'+['आइत','सोम','मंगल','बुध','बिही','शुक्र','शनि'].map(x=>'<span class="weekday">'+x+'</span>').join('')+'<span></span>'.repeat(pad)+cells+'</div><div class="row wrap calfoot"><small><i class="examdot"></i> Exam &nbsp; <i class="eventdot"></i> Festival / holiday</small><button onclick="day=today();render()">Today</button><a href="https://www.hamropatro.com/calendar/2083/9" target="_blank" rel="noopener">Hamro Patro ↗</a></div></div><div class="selecteddate"><strong>'+fmt(day,{weekday:'long',month:'long',day:'numeric'})+'</strong>'+(holidays[day]||festivals[day]?'<p>'+ (holidays[day]||festivals[day])+'</p>':'')+'</div>'
+}
+
 function agenda(){
- const w=new Date(day).getUTCDay(),now=clock(),current=day===today(),list=classes(w)
+ const w=new Date(day).getUTCDay(),now=clock(),current=day===today(),list=holidays[day]?[]:classes(w)
  const exams=state.exams.flatMap((set,j)=>set.map((d,i)=>({d,j,i}))).filter(x=>x?.d).sort((a,b)=>a.d.localeCompare(b.d))
  const next=exams.find(x=>x.d>=today()),active=list.findIndex(([a,b])=>now<b)
  const routine=[['06:00','Breakfast','Milk and sattu'],['10:00','Lunch','Dal, bhat and tarkari'],['15:30',w&&w<6?'Home · Assignments and notes':'Assignments and notes',''],...w===6?[]:[['16:30','Pre-workout','Egg, soya chunks, banana and coffee'],['17:20','Gym','Until 18:50']],['20:00','Dinner and study',([0,3,5].includes(w)?'Chicken · ':'')+'Revision at 21:45 · Finish at 23:00']]
@@ -90,9 +111,9 @@ function agenda(){
  ${next?`<button class=next onclick="exam=${next.j};go(2)"><span>${types[next.j]} · ${fmt(next.d,{month:'short',day:'numeric'})}</span><strong>${names[next.i]} · ${next.d===today()?'Today':(Date.parse(next.d)-Date.parse(today()))/86400000+' days left'}</strong></button>`:''}</div>
  `;return `<div class=agenda><section>
  <div class=row><div class=grow><h2>College routine</h2><p>CE-III · Morning · Fall 2026</p></div><div class=groups>${['A','B'].map(g=>`<button aria-label="Group ${g}" aria-pressed="${(state.group||'A')===g}" onclick="state.group='${g}';save();render()">${g}</button>`).join('')}</div></div>
- <div class=days>${week.map((_,i)=>{let d=offset(day,i-w);return `<button aria-label="${fmt(d,{weekday:'long',month:'long',day:'numeric'})}" aria-pressed="${day===d}" onclick="day='${d}';render()">${fmt(d,{weekday:'short'})}<strong>${+d.slice(-2)}</strong></button>`}).join('')}</div>
+ ${monthly(exams)}
  ${exams.filter(x=>x.d===day).map(x=>`<div class=alert>${names[x.i]} · ${types[x.j]} ${x.j===0?'12:00–15:00':''}</div>`).join('')}
- ${list.map(([a,b,t,info,c],i)=>`<div class="slot ${info?'':'pause'} ${current&&active===i?'live':''}" style="--tone:${c||'#94a9bc'}"><time>${a}<small>${b}</small></time><div class=grow><strong>${t}</strong>${info?`<p>${info}</p>`:''}</div>${current&&active===i?`<b>${now<a?'Next':'Now'}</b>`:''}</div>`).join('')||'<div class=free>No classes scheduled<br><small>Classes resume Monday at 07:00</small></div>'}
+ ${list.map(([a,b,t,info,c],i)=>`<div class="slot ${info?'':'pause'} ${current&&active===i?'live':''}" style="--tone:${c||'#94a9bc'}"><time>${a}<small>${b}</small></time><div class=grow><strong>${t}</strong>${info?`<p>${info}</p>`:''}</div>${current&&active===i?`<b>${now<a?'Next':'Now'}</b>`:''}</div>`).join('')||'<div class=free>'+(holidays[day]?'Public holiday · confirm college notice':'No classes scheduled')+'</div>'}
  </section><div><section class=personal><div class=row><h2 class=grow>Daily routine</h2><small>${current?'Today':fmt(day,{weekday:'long'})}</small></div>
  ${routine.map(([time,t,note])=>`<div class=habit><time>${time}</time><div>${t}<p>${note}</p></div></div>`).join('')}
  <button class=tasklink onclick="tab=1;render();scrollTo(0,0)">View tasks <span>${todo.filter(t=>t[1]).length} / ${todo.length} done</span></button></section></div></div>`
