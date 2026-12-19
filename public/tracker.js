@@ -261,7 +261,7 @@ $('#total').textContent=rem(all)+' remaining'
 $('#stats').textContent=n+' of '+all.length+' topics complete  ·  '+(all.length-n)+' left across 6 subjects'
 $('#fill').style.width=pct(n,all.length)+'%'
 navigation()
-$('#view').innerHTML=tab===0?syllabus():tab===1?daily():tab===2?dates():tab===4?focusView():tab===5?classroomView():agenda()+'<section id="classroomDashboard" style="margin-top:18px"></section>'
+$('#view').innerHTML=tab===0?syllabus():tab===1?daily():tab===2?dates():tab===4?focusView():tab===5?classroomView():agenda()
 const newCal=document.querySelector('.calgrid');if(newCal){if(oldMonth===newCal.dataset.month&&oldScroll!=null)newCal.scrollLeft=oldScroll;else {const selected=newCal.querySelector('[aria-pressed=true]');if(selected)newCal.scrollLeft=selected.offsetLeft-newCal.offsetLeft-newCal.clientWidth/2+selected.offsetWidth/2;}}
 if(tab===0){let a=$('.subject.on');a.parentElement.scrollLeft=a.offsetLeft-a.parentElement.offsetLeft-10}
 }
