@@ -1,0 +1,106 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{randomUUID,webcrypto}=require('node:crypto');
+const htmlRoot={};
+class E{
+ constructor(tag='div',id=''){this.tagName=tag.toUpperCase();this.id=id;this.dataset={};this.hidden=false;this.inert=false;this.disabled=false;this.className='';this.attrs={};this.children=[];this._html='';this._text='';this.style={setProperty(){}};this.events={};this.isConnected=true;this.open=false;this.value='';this.scrollLeft=0;this.classList={contains:x=>this.className.split(/\s+/).includes(x),add:x=>{if(!this.classList.contains(x))this.className+=' '+x},remove:x=>{this.className=this.className.split(/\s+/).filter(y=>y!==x).join(' ')},toggle:(x,b)=>{b??=!this.classList.contains(x);b?this.classList.add(x):this.classList.remove(x);return b}}}
+ set innerHTML(s){this._html=String(s);this.children=[];this._text=''}
+ get innerHTML(){return this._html}
+ set textContent(s){this._text=String(s);this._html='';this.children=[]}
+ get textContent(){return this._text||this._html.replace(/<[^>]*>/g,'')}
+ getAttribute(k){return this.attrs[k]??null}
+ setAttribute(k,v){this.attrs[k]=String(v)}
+ focus(){doc.activeElement=this}
+ showModal(){this.open=true}
+ close(){this.open=false}
+ querySelector(sel){if(sel==='a')return null;if(sel==='[name=titleText]')return new E('input');return null}
+ querySelectorAll(){return []}
+ addEventListener(n,cb){(this.events[n]??=[]).push(cb)}
+ append(...els){this.children.push(...els)}
+ remove(){}
+}
+const ids=['gate','tracker','view','workspace-nav','ws-page-label','ws-profile-name','ws-avatar','ws-mobile-nav','ws-menu','ws-command-results','ws-command-search','sync','warn','account','taskModal','hubModal','forestModal','forestDigits','forestStart','forestLive','forestRing','forestCurrent','forestSubject','forestMinutes','forestFinish','forestGoal','forestNotes','ws-live-status','ws-live-time','ws-settings-notice','ws-subject-error','ws-goal-error','hoursError'];
+const els=Object.fromEntries(ids.map(id=>[id,new E('div',id)]));els.account.textContent='test@example.invalid';
+const doc={body:new E('body'),documentElement:new E('html'),activeElement:null,hidden:false,title:'',events:{},getElementById:id=>els[id]||null,querySelector(s){if(s.startsWith('#'))return els[s.slice(1)]||null;return null},querySelectorAll:s=>[],addEventListener(n,cb){(this.events[n]??=[]).push(cb)},createElement:t=>new E(t),createDocumentFragment:()=>new E('fragment')};
+let now=Date.parse('2026-12-19T10:00:00+05:45'),revision=1,writes=0,remote={};
+const seedDate='2026-12-18';
+remote={'x:session-seed1':{date:seedDate,subject:2,seconds:3600,start:'2026-12-18T12:00:00Z',finished:'2026-12-18T13:00:00Z',type:'Focus',goal:'Study OS',notes:'Paging'},'x:session-seed2':{date:'2026-12-19',subject:1,seconds:1800,start:'2026-12-19T02:00:00Z',finished:'2026-12-19T02:30:00Z',type:'Revision',notes:'DBMS'},'x:studyTarget':180,'d:0-0-0':true,'group':'A'};
+const store={};
+const accountFetch=async(_,opts={})=>{if(opts.method==='POST'){const x=JSON.parse(opts.body);if(x.revision!==revision)return Response.json({}, {status:409});Object.assign(remote,x.patch);revision++;writes++;return Response.json({revision})}return Response.json({owner:'test-owner',revision,records:remote})};
+const ctx=vm.createContext({console,document:doc,Date:class extends Date{constructor(...a){super(...a.length?a:[now])}static now(){return now}},structuredClone,Response,AbortSignal,URL,Blob,Math,Set,Map,crypto:{randomUUID,getRandomValues:a=>webcrypto.getRandomValues(a)},accountFetch,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v},removeItem:k=>delete store[k]},setInterval:()=>0,setTimeout:()=>0,clearTimeout:()=>{},addEventListener:()=>{},scrollTo:()=>{},queueMicrotask:fn=>fn(),matchMedia:()=>({matches:false}),confirm:()=>true,alert:(e)=>{throw Error(e)},window:null});ctx.window=ctx;ctx.globalThis=ctx;
+const run=s=>vm.runInContext(s,ctx);
+const wait=()=>new Promise(r=>setImmediate(r));
+vm.runInContext(fs.readFileSync('public/workspace.js','utf8'),ctx,{filename:'workspace.js'});
+vm.runInContext(fs.readFileSync('public/tracker.js','utf8'),ctx,{filename:'tracker.js'});
+(async()=>{
+ for(let i=0;i<25&&!run('ready');i++)await wait();
+ assert(run('ready'), 'initial account sync failed: '+els.sync.textContent);
+ assert.equal(run('wsTotals().total'),5400);
+ assert.equal(run('wsTotals().daily'),1800);
+ assert.equal(run('wsTotals().count'),2);
+ assert.equal(run('wsTotals().streak'),2);
+ assert.equal(run('wsLongestStudyStreak()'),2);
+ if(process.env.WRITE_FIXTURES)fs.mkdirSync('rendered',{recursive:true});
+ const headings={0:'Subjects',1:'Tasks &amp; Goals',2:'Exams',3:'Good morning',4:'Focus Room',5:'Google Classroom',6:'AI Tools Hub',7:'Achievements',8:'Study Tracker',9:'Analytics',10:'Study History',11:'Settings',12:'Calendar &amp; routine'};
+ for(let i=0;i<=12;i++){
+   run('go('+i+')');
+   const html=els.view.innerHTML;
+   assert(html.includes(headings[i]),'missing heading '+i+': '+html.slice(0,200));
+   assert(!html.includes('undefined'), 'undefined output in page '+i);
+   if(process.env.WRITE_FIXTURES)fs.writeFileSync('rendered/page-'+i+'.html', html);
+   console.log('PASS page',i,headings[i],html.length+' chars');
+ }
+ // actual state operations and account persistence (isolated records)
+ run("wsSubjectSave({elements:{subjectName:{value:'Data Structures'},code:{value:'DS 101'}}},null)");
+ const custom=run("studySubjects().find(x=>x.name==='Data Structures').id");
+ assert(custom>=1000);
+ for(let i=0;i<25&&run('busy');i++)await wait();
+ assert(remote['x:custom-subject-'+custom].name==='Data Structures');
+ assert(run('studySubjectOptions('+custom+')').includes('Data Structures'));
+ run("forestSubject="+custom+";forestEdit(25);forestToggle()");
+ const id=run('forestRun.id');
+ now+=90*1000;run('forestUpdate()');
+ assert.equal(run('Math.floor(forestElapsed())'),90);
+ run('forestToggle()');now+=80*1000;assert.equal(run('Math.floor(forestElapsed())'),90);
+ run('forestToggle()');now+=30*1000;run('forestStartBreak(5)');
+ assert.equal(run('Math.floor(forestElapsed())'),120);
+ now+=100*1000;run('forestEndBreak()');assert.equal(run('Math.floor(forestElapsed())'),120);
+ run('forestToggle()');now+=30*1000;run('forestFinish()');
+ assert.equal(run("extras()['session-"+id+"'].seconds"),150);
+ assert.equal(run("extras()['session-"+id+"'].subject"),custom);
+ assert.equal(run('forestSessions().length'),3);
+ run('forestFinish()');assert.equal(run('forestSessions().length'),3);
+ for(let i=0;i<25&&run('busy');i++)await wait();
+ assert.equal(remote['x:session-'+id].seconds,150);
+ // Weekly goal and tasks persist via encode/decode.
+ run("wsGoalSave({elements:{goalTitle:{value:'Revise trees'},week:{value:'2026-12-14'},due:{value:'2026-12-20'},subject:{value:'"+custom+"'},priority:{value:'High'}}},'')");
+ const key=run("Object.keys(extras()).find(k=>k.startsWith('weekly-task-goal-'))");
+ assert(key);
+ run("wsGoalToggle("+JSON.stringify(key)+",true)");
+ for(let i=0;i<25&&run('busy');i++)await wait();
+ assert.equal(remote['x:'+key].done,true);
+ run("wsToggleTask(today(),0,true)");
+ for(let i=0;i<25&&run('busy');i++)await wait();
+ assert.equal(run('completedOn(today())'),1);
+ assert.equal(remote['t:2026-12-19:base0'][1],true);
+ // Manual records, filtering, notes and original goal metadata.
+ run("hoursSave({elements:{date:{value:'2026-12-19'},minutes:{value:'10'},start:{value:''},end:{value:''},subject:{value:'"+custom+"'},kind:{value:'Practice'},notes:{value:'Notes'}}},'')");
+ for(let i=0;i<25&&run('busy');i++)await wait();
+ assert.equal(run('wsTotals().count'),4);
+ run("wsHistory('2026-12-19',"+custom+")");
+ assert(els.view.innerHTML.includes('Data Structures')&&els.view.innerHTML.includes('Notes'));
+ // Archive retains actual records.
+ run("wsArchiveSubject("+custom+")");
+ assert(run("studySubjects().find(x=>x.id==="+custom+").archived"));
+ assert(!run("studySubjects(false).some(x=>x.id==="+custom+")"));
+ assert.equal(run('wsTotals().count'),4);
+ for(let i=0;i<25&&run('busy');i++)await wait();
+ assert.equal(remote['x:session-seed1'].seconds,3600);
+ assert.equal(remote['x:session-seed2'].seconds,1800);
+ // Original study subject IDs and syllabus keys intact, goals/settings persisted.
+ assert.equal(run('names.length'),6);
+ assert.equal(run('state.done["0-0-0"]'),true);
+ run("wsSaveSettings({elements:{displayName:{value:'Aashish'},target:{value:'200'},weekly:{value:'1400'},semester:{value:'2026-09-01'},focusMinutes:{value:'50'},shortBreak:{value:'7'},longBreak:{value:'15'},accent:{value:'#10b981'},quote:{value:'Focus'},compact:{checked:false},motivation:{checked:true},reminders:{checked:false},group:{value:'B'}}})");
+ for(let i=0;i<25&&run('busy');i++)await wait();
+ assert.equal(remote['x:studyTarget'],200);assert.equal(remote['x:remindersOff'],true);assert.equal(remote.group,'B');assert.equal(run('studyDefaultMinutes()'),50);assert.equal(run("studyBreakMinutes('short')"),7);
+ console.log('PASS Firebase-compatible mock read/write, custom subject archive, exact timer duration/paused time/breaks, duplicate prevention, weekly goal, task completion, manual session and settings; writes:',writes);
+ for(let i=0;i<=12;i++){run('go('+i+')');assert(!els.view.innerHTML.includes('undefined'),'post-change page '+i);if(process.env.WRITE_FIXTURES)fs.writeFileSync('rendered/post-'+i+'.html',els.view.innerHTML)}
+})().catch(e=>{console.error(e);process.exitCode=1});

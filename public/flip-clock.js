@@ -131,7 +131,7 @@
       : pad(Math.floor(left / 60)) + ':' + pad(left % 60);
     renderTime(value);
     const subjectIndex = run?.subject ?? (complete ? forestSummary.subject : forestSubject);
-    text(subject, names[subjectIndex] || 'Study session');
+    text(subject, studySubjectName(subjectIndex));
     const learningGoal = String(run?.goal ?? (complete ? forestSummary.goal : forestGoal) ?? '').trim();
     text(goal, learningGoal);
     const state = br ? (br.started ? 'Break' : 'Break · Paused') : run ? (run.started ? 'Focusing' : 'Paused') : complete ? 'Session completed' : 'Ready';
@@ -147,6 +147,11 @@
     buttonLabel(toggle, br ? (playing ? 'Pause break' : 'Resume break') : playing ? 'Pause' : run ? 'Resume' : complete ? 'New session' : 'Start', playing ? 'pause' : 'play');
     buttonLabel(finish, br ? 'End break' : 'End session', 'finish');
     finish.hidden = !br && !run;
+    const short = studyBreakMinutes('short'), long = studyBreakMinutes('long');
+    text(break5.querySelector('span'), short+'m');
+    text(break15.querySelector('span'), long+'m');
+    break5.setAttribute('aria-label',short+' minute break');
+    break15.setAttribute('aria-label',long+' minute break');
     breakOptions.hidden = complete || !!br;
     break5.hidden = break15.hidden = complete || !!br;
   }
@@ -180,8 +185,8 @@
       ['digits','subject','goal','status','controls','toggle','finish','break5','break15','exit','recorded','break-options','dashboard'].map(find);
     toggle.addEventListener('click', () => action(forestToggle));
     finish.addEventListener('click', () => action(forestFinish));
-    break5.addEventListener('click', () => action(() => forestStartBreak(5)));
-    break15.addEventListener('click', () => action(() => forestStartBreak(15)));
+    break5.addEventListener('click', () => action(() => forestStartBreak(studyBreakMinutes('short'))));
+    break15.addEventListener('click', () => action(() => forestStartBreak(studyBreakMinutes('long'))));
     exit.addEventListener('click', close);
     dashboard.addEventListener('click', () => {
       if (!active || root.dataset.state !== 'completed') return;
