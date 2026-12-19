@@ -4,7 +4,7 @@ const config={apiKey:'AIzaSyCYdRNDUQ9kqzbVxY7CkOKXko2AYJvxkAg',authDomain:'missi
 const auth=getAuth(initializeApp(config)), provider=new GoogleAuthProvider(), notice=document.querySelector('#notice'),login=document.querySelector('#login');
 provider.setCustomParameters({prompt:'select_account'});
 const ownerEmail='pantaashish2076@gmail.com';
-const authorizedEmails=new Set([ownerEmail,'pantaashish00@gmail.com']);
+const authorizedEmails=new Set([ownerEmail,'pantaashish00@gmail.com','dilasha024@gmail.com']);
 const allowed=u=>Boolean(u?.emailVerified&&authorizedEmails.has(u.email?.toLowerCase()));
 
 let active;
