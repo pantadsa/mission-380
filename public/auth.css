@@ -42,3 +42,20 @@
 /* OBSIDIAN authentication — the same Firebase-backed forms. */
 #gate.auth-shell{background:#0b0c0f;color:#f4f1ea}.auth-visual{background:#121419;border-color:#292d35;border-radius:13px}.auth-visual:before{background:linear-gradient(180deg,#0b0c0f55,transparent 33%,#0b0c0f20 50%,#0b0c0fed 100%)}.auth-visual:after{background:none}.auth-visual-content h1{font-family:Obsidian Serif,Georgia,serif;font-size:clamp(45px,6vw,83px);font-weight:400;letter-spacing:-.04em;color:#f4f1ea}.auth-visual-content h1 span{color:#c6a46a}.auth-visual-content p{color:#e2dfd8}.ob-auth-brand{display:flex;align-items:center;gap:12px;color:#f4f1ea}.ob-auth-brand strong{font-size:11px;letter-spacing:.18em}.auth-visual-mark{border:1px solid #c6a46a60;background:#0b0c0f90}.auth-visual-mark span,.auth-visual-mark span:nth-child(2),.auth-visual-mark span:nth-child(3){background:#c6a46a}.auth-header h1{font-family:Obsidian Serif,Georgia,serif;font-weight:400;font-size:52px;color:#f4f1ea}.auth-header p,.auth-footer{color:#a3a3aa}#auth-form input:not([type=checkbox]){background:#121419;border:1px solid #292d35;color:#f4f1ea}#auth-form input:not([type=checkbox]):focus{border-color:#c6a46a;box-shadow:0 0 0 3px #c6a46a19}.auth-primary,#gate #login{background:#c6a46a!important;border-color:#c6a46a!important;color:#0b0c0f!important;box-shadow:none!important}.auth-primary:hover,#gate #login:hover{background:#d8ba83!important}.auth-link,#gate .auth-link{color:#c6a46a}.auth-footer .auth-lock{color:#a3b18a}#gate input[type=checkbox]{accent-color:#c6a46a}
 @media(max-width:740px){.auth-visual-content h1{font-size:37px;line-height:1.025}.auth-header h1{font-size:43px}.ob-auth-brand strong{font-size:9px}.ob-auth-brand .auth-visual-mark{width:29px;height:29px}.ob-auth-brand{gap:8px}}
+
+#gate.auth-shell{background:#fff;color:#192339}
+#gate .auth-visual:before{background:linear-gradient(#102347aa,transparent 38%,#0e2149ec)}
+#gate .auth-visual-content h1,#gate .auth-header h1{font-family:Inter,sans-serif;font-weight:700;font-size:clamp(30px,4vw,60px)}
+#gate .auth-header h1{font-size:36px;color:#192339}
+#gate .auth-visual-content h1 span{color:#55e69b}
+#gate .auth-visual-mark span{background:#55e69b}
+#gate :is(.auth-header p,.auth-switch,.auth-footer,.auth-divider,.auth-eye,#notice:not([data-kind])){color:#52647b;border-color:#dfe6ee}
+#gate #auth-form label{color:#263751!important}
+#gate #auth-form input:not([type=checkbox]){background:#f8fafc;color:#182339;border-color:#cad6e3}
+#gate #auth-form input:focus{border-color:#1777ed;box-shadow:0 0 0 3px #1177ff22}
+#gate input[type=checkbox]{accent-color:#066bdd}
+#gate .auth-link{color:#075fc7!important}
+#gate .auth-primary{background:#096ddd!important;color:white!important;border-color:transparent!important}
+#gate #login{background:white!important;color:#192339!important;border-color:#cad6e3!important}
+#gate #login:hover,#gate .auth-eye:hover{background:#edf5ff!important}
+#gate .auth-divider:before,#gate .auth-divider:after{background:#dfe6ee}
