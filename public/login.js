@@ -26,7 +26,7 @@ onAuthStateChanged(auth,async u=>{
  if(!u){login.disabled=false;notice.textContent='Use your authorized Google account.';return}
  const result=await u.getIdTokenResult();
  if(!allowed(u)||result.signInProvider!=='google.com'){await signOut(auth);notice.textContent='Access denied. Use your authorized Google account.';return}
- active=u;login.disabled=true;
+ active=u;login.disabled=true;window.classroomRestore?.();
  document.querySelector('#account').textContent=u.email;
- const script=document.createElement('script');script.src='/tracker.js?v=classroom5';script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false};script.onerror=()=>{notice.textContent='Unable to load tracker. Reload to retry.'};document.body.append(script);
+ const script=document.createElement('script');script.src='/tracker.js?v=classroom6';script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false};script.onerror=()=>{notice.textContent='Unable to load tracker. Reload to retry.'};document.body.append(script);
 });
