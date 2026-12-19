@@ -68,7 +68,7 @@ function go(i){calendarOpen=false;calendarMonth=null;tab=i;day=today();render();
 function navigation(){
  document.body.dataset.page=tab
  if(tab!==3)$('#welcome').innerHTML=''
- $('nav').innerHTML=[3,0,1,2,4].map((i,k)=>`<button class="${i===tab?'on':''}" onclick="go(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[k]||'M12 8v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'}"/></svg>${['Today','Syllabus','Tasks','Exams','Focus'][k]}</button>`).join('')
+ $('nav').innerHTML=[3,0,1,2,4,5].map((i,k)=>`<button class="${i===tab?'on':''}" onclick="go(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[k]||'M12 8v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'}"/></svg>${['Today','Syllabus','Tasks','Exams','Focus','Classroom'][k]}</button>`).join('')
 }
 const fmt=(d,opts)=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{...opts,timeZone:'UTC'})
 const offset=(d,i)=>new Date(Date.parse(d)+i*86400000).toISOString().slice(0,10)
@@ -261,7 +261,7 @@ $('#total').textContent=rem(all)+' remaining'
 $('#stats').textContent=n+' of '+all.length+' topics complete  ·  '+(all.length-n)+' left across 6 subjects'
 $('#fill').style.width=pct(n,all.length)+'%'
 navigation()
-$('#view').innerHTML=tab===0?syllabus():tab===1?daily():tab===2?dates():tab===4?focusView():agenda()
+$('#view').innerHTML=tab===0?syllabus():tab===1?daily():tab===2?dates():tab===4?focusView():tab===5?classroomView():agenda()
 const newCal=document.querySelector('.calgrid');if(newCal){if(oldMonth===newCal.dataset.month&&oldScroll!=null)newCal.scrollLeft=oldScroll;else {const selected=newCal.querySelector('[aria-pressed=true]');if(selected)newCal.scrollLeft=selected.offsetLeft-newCal.offsetLeft-newCal.clientWidth/2+selected.offsetWidth/2;}}
 if(tab===0){let a=$('.subject.on');a.parentElement.scrollLeft=a.offsetLeft-a.parentElement.offsetLeft-10}
 }
@@ -287,3 +287,5 @@ function focusToggle(){if(focusEnd){focusLeft=Math.max(0,Math.ceil((focusEnd-Dat
 function focusFullscreen(){const el=document.getElementById('focusroom');if(document.fullscreenElement)document.exitFullscreen?.();else el?.requestFullscreen?.().catch(()=>{})}
 function focusTick(){if(focusEnd){focusLeft=Math.max(0,Math.ceil((focusEnd-Date.now())/1000));if(!focusLeft){focusEnd=0;try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);g.gain.value=.12;o.frequency.value=660;o.start();o.stop(a.currentTime+.5);o.onended=()=>a.close()}catch{}}}const el=document.getElementById('flipdigits');if(!el)return;const p=n=>String(n).padStart(2,'0');const vals=focusMode==='clock'?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kathmandu',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date()).split(':'):[p(Math.floor(focusLeft/60)),p(focusLeft%60)];if(el.dataset.value!==vals.join(':')){el.dataset.value=vals.join(':');el.innerHTML=vals.map(v=>'<span class="flipnumber">'+v+'</span>').join('<span class="flipcolon">:</span>')}const btn=document.getElementById('focusstart');if(btn)btn.textContent=focusEnd?'Pause':focusLeft===focusDuration?'Start focus':'Resume';const st=document.getElementById('focusstatus');if(st)st.textContent=focusMode==='clock'?'Stay present. Stay focused.':!focusLeft?'Session complete. Take a break.':focusEnd?'Focus session in progress':'Stay focused. One session at a time.'}
 setInterval(focusTick,150)
+
+function classroomView(){return '<section><div class="row wrap"><h2 class="grow">Google Classroom</h2><button onclick="classroomConnect()">Connect college account</button><button onclick="classroomRefresh()">Refresh</button><button onclick="classroomDisconnect()">Disconnect</button></div><p id="classroomStatus">Read-only access. Connect your college Google account.</p><input type="search" placeholder="Search courses and materials" aria-label="Search Classroom" oninput="classroomDraw(this.value)" style="width:100%;margin:15px 0"><div id="classroomResults"></div></section>'}
