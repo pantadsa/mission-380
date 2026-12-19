@@ -253,7 +253,7 @@ const unit=(i,j)=>i===0&&j===5?7:j+1,keys=data.map((a,i)=>a.map((u,j)=>u.slice(1
 function render(){
  const oldCal=document.querySelector('.calgrid'),oldScroll=oldCal?.scrollLeft,oldMonth=oldCal?.dataset.month;
  navigation();forestTheme();
- const views={0:wsSubjectsPage,1:wsTasks,2:wsExams,3:wsDashboard,4:wsFocus,5:()=>wsHead('Google Classroom','Access your connected college courses and resources.')+classroomView(),6:()=>wsHead('AI Tools Hub','Your directory of external study and productivity tools.')+aiHub(),7:wsAchievements,8:wsTracker,9:wsAnalytics,10:wsHistoryPage,11:wsSettings,12:agenda,13:wsTimetable,14:wsRoutinePage};
+ const views={0:wsSubjectsPage,1:wsTasks,2:wsExams,3:wsDashboard,4:wsFocus,5:()=>wsHead('Google Classroom','Access your connected college courses and resources.')+classroomView(),6:()=>wsHead('AI Tools Hub','Your directory of external study and productivity tools.')+aiHub(),7:wsAchievements,8:wsTracker,10:wsHistoryPage,11:wsSettings,12:agenda,13:wsTimetable,14:wsRoutinePage};
  $('#view').innerHTML=(views[tab]||wsDashboard)();
  const newCal=document.querySelector('.calgrid');if(newCal&&oldMonth===newCal.dataset.month&&oldScroll!=null)newCal.scrollLeft=oldScroll;
  wsLiveUpdate();
