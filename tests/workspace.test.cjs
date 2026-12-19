@@ -39,8 +39,8 @@ vm.runInContext(fs.readFileSync('public/tracker.js','utf8'),ctx,{filename:'track
  assert.equal(run('wsTotals().streak'),2);
  assert.equal(run('wsLongestStudyStreak()'),2);
  if(process.env.WRITE_FIXTURES)fs.mkdirSync('rendered',{recursive:true});
- const headings={0:'Subjects',1:'Tasks &amp; Goals',2:'Exams',3:'Good morning',4:'Focus Room',5:'Google Classroom',6:'AI Tools Hub',7:'Achievements',8:'Study Tracker',9:'Analytics',10:'Study History',11:'Settings',12:'Calendar &amp; routine',13:'College timetable',14:'Daily routine'};
- for(let i=0;i<=14;i++){
+ const headings={0:'Subjects',1:'Tasks &amp; Goals',2:'Exams',3:'Good morning',4:'Focus Room',5:'Google Classroom',6:'AI Tools Hub',7:'Achievements',8:'Study Tracker',10:'Study History',11:'Settings',12:'Calendar &amp; routine',13:'College timetable',14:'Daily routine'};
+ for(let i=0;i<=14;i++){if(i===9)continue;
    run('go('+i+')');
    const html=els.view.innerHTML;
    assert(html.includes(headings[i]),'missing heading '+i+': '+html.slice(0,200));
@@ -52,6 +52,8 @@ vm.runInContext(fs.readFileSync('public/tracker.js','utf8'),ctx,{filename:'track
  assert(run("wsRoutineDone(today(),0)"));
  for(let i=0;i<25&&run('busy');i++)await wait();
  assert.equal(remote['x:routine-2026-12-19'][0],true);
+ assert(!run("wsNav.some(n=>n.id===9)"));
+ run('go(9)');assert.equal(run('tab'),3);assert(!els.view.innerHTML.includes('go(9)'));
  // actual state operations and account persistence (isolated records)
  run("wsSubjectSave({elements:{subjectName:{value:'Data Structures'},code:{value:'DS 101'}}},null)");
  const custom=run("studySubjects().find(x=>x.name==='Data Structures').id");
@@ -106,5 +108,5 @@ vm.runInContext(fs.readFileSync('public/tracker.js','utf8'),ctx,{filename:'track
  for(let i=0;i<25&&run('busy');i++)await wait();
  assert.equal(remote['x:studyTarget'],200);assert.equal(remote['x:remindersOff'],true);assert.equal(remote.group,'B');assert.equal(run('studyDefaultMinutes()'),50);assert.equal(run("studyBreakMinutes('short')"),7);
  console.log('PASS Firebase-compatible mock read/write, custom subject archive, exact timer duration/paused time/breaks, duplicate prevention, weekly goal, task completion, manual session and settings; writes:',writes);
- for(let i=0;i<=14;i++){run('go('+i+')');assert(!els.view.innerHTML.includes('undefined'),'post-change page '+i);if(process.env.WRITE_FIXTURES)fs.writeFileSync('rendered/post-'+i+'.html',els.view.innerHTML)}
+ for(let i=0;i<=14;i++){if(i===9)continue;run('go('+i+')');assert(!els.view.innerHTML.includes('undefined'),'post-change page '+i);if(process.env.WRITE_FIXTURES)fs.writeFileSync('rendered/post-'+i+'.html',els.view.innerHTML)}
 })().catch(e=>{console.error(e);process.exitCode=1});
