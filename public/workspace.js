@@ -1,4 +1,4 @@
-/* Mission 3.80 workspace. All academic data is read/written through the existing tracker. */
+/* Mission Study workspace. All academic data is read/written through the existing tracker. */
 // Lucide 0.544.0, see lucide-license.txt
 const wsIcons = {
   dashboard:
@@ -402,7 +402,7 @@ function workspaceNavigation() {
   if (settings) settings.innerHTML = wsIcon('settings');
   if (search) search.innerHTML = wsIcon('search');
   if (collapse) collapse.innerHTML = wsIcon(matchMedia('(max-width: 880px)').matches ? 'close' : 'chevrons');
-  document.title = current.label + ' · Mission 3.80';
+  document.title = current.label + ' · Mission Study';
 }
 function wsCommand() {
   const d = document.getElementById('forestModal');
@@ -2302,7 +2302,7 @@ function wsSettings() {
   return (
     wsHead('Settings', '') +
     '<form class="ws-settings-form" onsubmit="event.preventDefault();wsSaveSettings(this)"><section>' +
-    wsCardHead('Profile', '', '<img src="/summit.svg" width="30" alt="Mission 3.80">') +
+    wsCardHead('Profile', '', '<img src="/summit.svg" width="30" alt="Mission Study">') +
     '<div class="ws-profile-card"><span class="ws-profile-avatar">' +
     wsEsc(wsInitials()) +
     '</span><div class="grow"><strong>' +
@@ -2367,7 +2367,7 @@ function wsSettings() {
     (e.compact ? 'checked' : '') +
     '></label><label class="ws-setting-toggle"><span><strong>Show personal quote</strong><small>Use your own text on the dashboard.</small></span><input type="checkbox" name="motivation" ' +
     (!e.motivationOff ? 'checked' : '') +
-    '></label><label class="ws-setting-toggle"><span><strong>In-app task reminders</strong><small>Show reminders while Mission 3.80 is open.</small></span><input type="checkbox" name="reminders" ' +
+    '></label><label class="ws-setting-toggle"><span><strong>In-app task reminders</strong><small>Show reminders while Mission Study is open.</small></span><input type="checkbox" name="reminders" ' +
     (!e.remindersOff ? 'checked' : '') +
     '></label></section><div class="ws-settings-save"><p id="ws-settings-notice" role="status"></p><button type="submit" class="action">' +
     wsIcon('check') +

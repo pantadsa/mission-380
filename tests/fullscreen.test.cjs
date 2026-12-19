@@ -53,7 +53,7 @@ evalc('forestReset();forestEdit(90);focusFullscreen()');assert.equal(time(),'01:
 const persisted=JSON.parse(store['m380.focus.test']);assert.equal(persisted.run.limit,5400);assert.equal(persisted.run.id,'s1');
 doc.fire('keydown',{key:'Escape',preventDefault(){},stopPropagation(){}});assert(root().hidden&&!tracker.inert);
 assert.equal(evalc('forestRun.id'),'s1');
-assert.equal(find('wordmark').textContent,'MISSION 3.80');
+assert.equal(find('wordmark').textContent,'MISSION STUDY');
 assert.equal(find('mode').textContent,'FOCUS MODE');
 // Early finish must display actual elapsed seconds, not planned duration.
 evalc("extras()['session-s1']=null; forestRun.id='s2'; focusFullscreen()");

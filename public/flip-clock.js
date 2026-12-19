@@ -173,7 +173,7 @@
     root.setAttribute('aria-label', 'Fullscreen study timer');
     root.tabIndex = -1;
     root.innerHTML = '<button class="m380-flip-exit" type="button" aria-label="Exit fullscreen" title="Exit fullscreen (Esc)">'+icon('exit')+'</button>'+
-      '<div class="m380-flip-center"><div class="m380-flip-brand"><span class="m380-flip-wordmark">MISSION <span>3.80</span></span><span class="m380-flip-mode">FOCUS MODE</span></div>'+
+      '<div class="m380-flip-center"><div class="m380-flip-brand"><span class="m380-flip-wordmark">MISSION <span>STUDY</span></span><span class="m380-flip-mode">FOCUS MODE</span></div>'+
       '<div class="m380-flip-digits" role="timer" aria-live="off"></div>'+
       '<div class="m380-flip-info"><div class="m380-flip-subject"></div><p class="m380-flip-goal" hidden></p><div class="m380-flip-state" role="status"><span class="m380-flip-dot"></span><span class="m380-flip-status"></span></div><p class="m380-flip-recorded" hidden></p></div></div>'+
       '<div class="m380-flip-controls" role="group" aria-label="Session controls"><button class="m380-flip-toggle" type="button"></button><button class="m380-flip-finish" type="button" hidden></button>'+

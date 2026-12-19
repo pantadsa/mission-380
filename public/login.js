@@ -51,7 +51,7 @@ function view(next,clear=true){
  $('auth-google-label').textContent=registration?'Sign up with Google':'Continue with Google';
  $('auth-switch-label').textContent=registration?'Already have an account?':reset?'Remember your password?':'New here?';
  $('auth-switch').textContent=registration||reset?'Sign in':'Create an account';
- document.title=(registration?'Create account':reset?'Reset password':'Sign in')+' · Mission 3.80';
+ document.title=(registration?'Create account':reset?'Reset password':'Sign in')+' · Mission Study';
  if(clear)message();
  $('auth-password').value='';$('auth-confirm').value='';
  for(const b of form.querySelectorAll('button[data-toggle-password]')){const field=$(b.dataset.togglePassword);field.type='password';b.setAttribute('aria-label','Show password');b.setAttribute('aria-pressed','false')}
@@ -102,7 +102,7 @@ async function activate(u){
  window.classroomRestore?.();
  document.querySelector('#account').textContent=u.email;
  const script=document.createElement('script');script.src='/tracker.js?v=today1';
- script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false;document.title='Mission 3.80 · Academic workspace'};
+ script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false;document.title='Mission Study · Academic workspace'};
  script.onerror=()=>{message('Unable to load your workspace. Reload to retry.','error')};document.body.append(script);
 }
 login.onclick=()=>action(async()=>{
