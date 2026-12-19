@@ -200,7 +200,7 @@ async function syncNow(){
      try{
       pending=JSON.parse(localStorage.getItem('m380.queue.'+owner)||'{}')
       const old=localStorage.getItem('m380')
-      if(old&&!localStorage.getItem('m380.imported')){
+      if(window.missionAccount?.legacyOwner===true&&old&&!localStorage.getItem('m380.imported')){
        const previous=encode(JSON.parse(old))
        for(const [k,v] of Object.entries(previous))if(!(k in remote.records)&&!(k in pending))pending[k]=v
        cache()

@@ -63,7 +63,7 @@ function wsHead(title,desc,actions=''){return '<div class="ws-page-heading"><div
 function wsCardHead(title,desc='',actions=''){return '<div class="ws-card-head"><div><h2>'+wsEsc(title)+'</h2>'+(desc?'<p>'+wsEsc(desc)+'</p>':'')+'</div>'+actions+'</div>'}
 function wsProgress(val,cls=''){return '<div class="ws-progress '+cls+'" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+wsClamp(val)+'"><i style="--progress:'+wsClamp(val)+'%"></i></div>'}
 function wsMetric(label,value,icon,sub=''){return '<section class="ws-metric"><div class="ws-metric-label"><span>'+wsEsc(label)+'</span><span class="ws-metric-icon">'+wsIcon(icon)+'</span></div><strong>'+wsEsc(value)+'</strong>'+(sub?'<p>'+wsEsc(sub)+'</p>':'')+'</section>'}
-function wsProfileName(){return String(extras().displayName||'Aashish Pant').trim()||'Aashish Pant'}
+function wsProfileName(){return String(extras().displayName||window.missionAccount?.displayName||'Student').trim()||'Student'}
 function wsInitials(){return wsProfileName().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()}
 function wsSidebarToggle(){if(matchMedia('(max-width: 880px)').matches){const b=document.body;b.classList.toggle('ws-drawer-open');document.getElementById('ws-menu')?.setAttribute('aria-expanded',String(b.classList.contains('ws-drawer-open')));return}const b=document.body;b.classList.toggle('ws-sidebar-collapsed');try{localStorage.setItem('m380.sidebar',b.classList.contains('ws-sidebar-collapsed')?'1':'0')}catch{}}
 function wsCloseDrawer(){document.body.classList.remove('ws-drawer-open');document.getElementById('ws-menu')?.setAttribute('aria-expanded','false')}

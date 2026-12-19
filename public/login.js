@@ -3,7 +3,9 @@ import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} f
 const config={apiKey:'AIzaSyCYdRNDUQ9kqzbVxY7CkOKXko2AYJvxkAg',authDomain:'mission380-52210.firebaseapp.com',projectId:'mission380-52210',appId:'1:1099368354609:web:c7caa4a76bfafa86719610'};
 const auth=getAuth(initializeApp(config)), provider=new GoogleAuthProvider(), notice=document.querySelector('#notice'),login=document.querySelector('#login');
 provider.setCustomParameters({prompt:'select_account'});
-const allowed=u=>u?.email==='pantaashish2076@gmail.com'&&u.emailVerified;
+const ownerEmail='pantaashish2076@gmail.com';
+const authorizedEmails=new Set([ownerEmail,'pantaashish00@gmail.com']);
+const allowed=u=>Boolean(u?.emailVerified&&authorizedEmails.has(u.email));
 login.onclick=async()=>{try{await signInWithPopup(auth,provider)}catch(e){notice.textContent='Sign-in failed: '+e.code}};
 window.logout=async()=>{await signOut(auth);location.reload()};
 let active;
@@ -26,7 +28,7 @@ onAuthStateChanged(auth,async u=>{
  if(!u){login.disabled=false;notice.textContent='Use your authorized Google account.';return}
  const result=await u.getIdTokenResult();
  if(!allowed(u)||result.signInProvider!=='google.com'){await signOut(auth);notice.textContent='Access denied. Use your authorized Google account.';return}
- active=u;login.disabled=true;window.classroomRestore?.();
+ active=u;window.missionAccount=Object.freeze({displayName:u.displayName|| (u.email===ownerEmail?'Aashish Pant':'Student'),legacyOwner:u.email===ownerEmail});login.disabled=true;window.classroomRestore?.();
  document.querySelector('#account').textContent=u.email;
- const script=document.createElement('script');script.src='/tracker.js?v=workspace1';script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false};script.onerror=()=>{notice.textContent='Unable to load tracker. Reload to retry.'};document.body.append(script);
+ const script=document.createElement('script');script.src='/tracker.js?v=accounts2';script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false};script.onerror=()=>{notice.textContent='Unable to load tracker. Reload to retry.'};document.body.append(script);
 });
