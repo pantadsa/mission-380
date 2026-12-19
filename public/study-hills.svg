@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300">
+<defs>
+ <linearGradient id="mist"><stop offset=".3" stop-color="#edf7ff"/><stop offset=".77" stop-color="#edf7ff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#c1e6ff"/><stop offset=".7" stop-color="#fff"/></linearGradient>
+ <path id="pine" d="M0 0l-9 25h4l-9 18h6l-10 21h15v9h6v-9h15L8 43h6L5 25h4Z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0h640v300H0z"/>
+<circle fill="#ffcd64" cx="544" cy="78" r="36"/>
+<path fill="#96c6ed" d="M200 230L430 95l36 28 46-27 27 19 72-74 29 33v226H200Z"/>
+<path fill="white" d="M552 102l59-61 29 33v19l-27-20-10 12-8-7zM392 118l38-23 36 28-32-12-8 6-6-6z"/>
+<path fill="#5a9de2" d="M190 300L495 121l47 42 98-61v198Z"/>
+<path fill="#82d8be" d="M0 300Q377 95 640 223v77Z"/>
+<path fill="#1caa87" d="M230 300Q493 249 640 147v153Z"/>
+<g fill="#10696b"><use href="#pine" x="576" y="167"/><use href="#pine" transform="translate(614 107) scale(1.7)"/><use href="#pine" x="549" y="186"/></g>
+<path fill="#11596c" d="M370 300Q570 199 640 209v91Z"/>
+<path stroke="#254c75" stroke-width="2" fill="none" d="M460 30q8-2 14 5 3-8 12-9m6 14q6-1 10 4 2-6 9-7"/>
+<path fill="url(#mist)" d="M0 0h640v300H0z"/>
+</svg>
