@@ -67,8 +67,8 @@ const glyphs=[
 function go(i){calendarOpen=false;calendarMonth=null;tab=i;day=today();render();scrollTo(0,0)}
 function navigation(){
  document.body.dataset.page=tab
- if(tab!==3)$('#welcome').innerHTML='';$('#pageName').textContent=['Syllabus','Tasks','Exams','Overview','Focus','Classroom'][tab]
- $('nav').innerHTML=[3,0,1,2,4,5].map((i,k)=>`${k===4?'<small class="navlabel productivity">PRODUCTIVITY</small>':''}<button title="${['Overview','Syllabus','Tasks','Exams','Focus','Classroom'][k]}" class="${i===tab?'on':''}" onclick="go(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[k]||'M12 8v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'}"/></svg>${['Overview','Syllabus','Tasks','Exams','Focus','Classroom'][k]}</button>`).join('')
+ if(tab!==3)$('#welcome').innerHTML=''
+ $('nav').innerHTML=[3,0,1,2,4,5].map((i,k)=>`<button class="${i===tab?'on':''}" onclick="go(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[k]||'M12 8v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'}"/></svg>${['Today','Syllabus','Tasks','Exams','Focus','Classroom'][k]}</button>`).join('')
 }
 const fmt=(d,opts)=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{...opts,timeZone:'UTC'})
 const offset=(d,i)=>new Date(Date.parse(d)+i*86400000).toISOString().slice(0,10)
@@ -112,10 +112,10 @@ function agenda(){
  const exams=state.exams.flatMap((set,j)=>set.map((d,i)=>({d,j,i}))).filter(x=>x?.d).sort((a,b)=>a.d.localeCompare(b.d))
  const next=exams.find(x=>x.d>=today()),active=list.findIndex(([a,b])=>now<b)
  const routine=[['06:00','Breakfast','Milk and sattu'],['10:00','Lunch','Dal, bhat and tarkari'],['15:30',w&&w<6?'Home · Assignments and notes':'Assignments and notes',''],...w===6?[]:[['16:30','Pre-workout','Egg, soya chunks, banana and coffee'],['17:20','Gym','Until 18:50']],['20:00','Dinner and study',([0,3,5].includes(w)?'Chicken · ':'')+'Revision at 21:45 · Finish at 23:00']]
- const todo=state.tasks[today()]??defaults()
+ const todo=tasks()
  $('#welcome').innerHTML=`<div class="intro row wrap"><div class=grow><p>${fmt(today(),{weekday:'long',month:'long',day:'numeric'})} · Nepal time</p><h1>Good ${now<'12'?'morning':now<'17'?'afternoon':'evening'}, Aashish</h1></div>
  ${next?`<button class=next onclick="exam=${next.j};go(2)"><span>${types[next.j]} · ${fmt(next.d,{month:'short',day:'numeric'})}</span><strong>${names[next.i]} · ${next.d===today()?'Today':(Date.parse(next.d)-Date.parse(today()))/86400000+' days left'}</strong></button>`:''}</div>
- `;return `<div class="overview-metrics"><div><small>Topics completed</small><strong>${count(keys.flat(2))} / ${keys.flat(2).length}</strong></div><div><small>Daily tasks</small><strong>${todo.filter(t=>t[1]).length} / ${todo.length}</strong></div><div><small>Next exam</small><strong>${next?fmt(next.d,{month:"short",day:"numeric"}):"Unscheduled"}</strong></div></div><div class="overview-top"><section><div class=row><h2 class=grow>Top three priorities</h2><button onclick="go(1)">Manage tasks</button></div>${todo.map((t,i)=>[t,i]).sort((a,b)=>Number(a[0][1])-Number(b[0][1])||a[0][0].localeCompare(b[0][0])).slice(0,3).map(([t,i])=>`<label><input type=checkbox ${t[1]?"checked":""} onchange="day=today();tasks()[${i}][1]=this.checked;save();render()"><span>${escapeText(t[0])}</span></label>`).join("")}<div class="row wrap"><button onclick="go(4)">Start focus</button><button onclick="go(0)">Study syllabus</button></div></section><section><h2>Weekly activity</h2><p>Completed tasks · last seven days</p><div class="weekchart">${Array.from({length:7},(_,i)=>{const d=offset(today(),i-6),a=state.tasks[d]||[],n=a.filter(t=>t[1]).length,max=Math.max(1,...Array.from({length:7},(_,j)=>(state.tasks[offset(today(),j-6)]||[]).filter(t=>t[1]).length));return `<button class="chartday" title="${d}: ${n} completed tasks" aria-label="${d}: ${n} completed tasks. Open daily tasks" onclick="go(1);day=\'${d}\';render()"><small>${n}</small><div class="track"><i style="height:${100*n/max}%"></i></div><small>${fmt(d,{weekday:"short"})}</small></button>`}).join("")}</div></section></div><div class="deadline-strip"><div class="row"><h2 class="grow">Upcoming deadlines</h2><button onclick="go(2)">All exams</button></div><div class="deadline-list">${exams.filter(x=>x.d>=today()).slice(0,4).map(x=>`<button onclick="exam=${x.j};go(2)"><small>${fmt(x.d,{month:"short",day:"numeric"})}</small><strong>${names[x.i]}</strong><small>${types[x.j]}</small></button>`).join("")||"<p>No upcoming exams scheduled.</p>"}</div></div><div class=agenda><section>
+ `;return `<div class=agenda><section>
  <div class=row><div class=grow><h2>College routine</h2><p>CE-III · Morning · Fall 2026</p></div><div class=groups>${['A','B'].map(g=>`<button aria-label="Group ${g}" aria-pressed="${(state.group||'A')===g}" onclick="state.group='${g}';save();render()">${g}</button>`).join('')}</div></div>
  ${monthly(exams)}
  ${exams.filter(x=>x.d===day).map(x=>`<div class=alert>${names[x.i]} · ${types[x.j]} ${x.j===0?'12:00–15:00':''}</div>`).join('')}
@@ -289,9 +289,3 @@ function focusTick(){if(focusEnd){focusLeft=Math.max(0,Math.ceil((focusEnd-Date.
 setInterval(focusTick,150)
 
 function classroomView(){return '<section class="classroom-panel"><h2>Google Classroom</h2><div class="classroom-actions"><button onclick="classroomConnect()">Connect college account</button><button onclick="classroomRefresh()">Refresh</button><button onclick="classroomDisconnect()">Disconnect</button></div><p id="classroomStatus">Read-only access. Connect your college Google account.</p><input type="search" placeholder="Search courses and materials" aria-label="Search Classroom" oninput="classroomDraw(this.value)" style="width:100%;margin:15px 0"><button id="pendingToggle" aria-pressed="false" onclick="classroomPending()">Pending assignments</button><div id="classroomResults"></div></section>'}
-
-function openQuick(){if(!ready)return;const d=document.getElementById('quickDialog');d.showModal();d.querySelector('[name=task]').focus()}
-function addQuick(form){if(!ready||!form.task.value.trim())return;const date=form.date.value;const list=state.tasks[date]??=defaults();list.push([form.time.value+' '+form.task.value.trim(),false,crypto.randomUUID()]);save();form.reset();document.getElementById('quickDialog').close();render()}
-function openSearch(){const d=document.getElementById('searchDialog');d.showModal();d.querySelector('input').value='';filterSearch('');d.querySelector('input').focus()}
-function filterSearch(q){document.querySelectorAll('#searchDialog [data-target]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q.toLowerCase()))}
-addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&ready){e.preventDefault();openSearch()}});
