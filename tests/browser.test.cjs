@@ -23,6 +23,7 @@ const origin = 'http://localhost:4000';
       revision = 1,
       records = {},
       signed = false;
+    let student = false;
     const dbPath = '/v1/projects/mission380-52210/databases/(default)/documents/progress/browser-test';
     await p.route('**/*', async (r) => {
       const req = r.request(),
@@ -35,7 +36,7 @@ const origin = 'http://localhost:4000';
           headers: { 'Access-Control-Allow-Origin': '*' },
           body: `
  export function initializeApp(){return {}}
- const user={email:'pantaashish2076@gmail.com',displayName:'Test',uid:'browser-test',emailVerified:true,getIdTokenResult:async()=>({signInProvider:'password'}),getIdToken:async()=>'fake-token'};
+ const user={email:'${student ? 'student@example.org' : 'pantaashish2076@gmail.com'}',displayName:'Test',uid:'${student ? 'learner' : 'browser-test'}',emailVerified:true,getIdTokenResult:async()=>({signInProvider:'password'}),getIdToken:async()=>'fake-token'};
  export const getAuth=()=>({currentUser:${signed ? 'user' : 'null'}});
  export class GoogleAuthProvider{setCustomParameters(){}}
  export const onAuthStateChanged=(auth,fn)=>fn(auth.currentUser),
@@ -46,7 +47,7 @@ const origin = 'http://localhost:4000';
  `,
         });
       if (url.hostname === 'firestore.googleapis.com') {
-        assert.equal(url.pathname, dbPath);
+        assert.equal(url.pathname, student ? dbPath.replace('browser-test', 'learner') : dbPath);
         if (offline) return r.abort();
         if (req.method() === 'PATCH') {
           assert.equal(String(revision), url.searchParams.get('currentDocument.updateTime'));
@@ -73,9 +74,9 @@ const origin = 'http://localhost:4000';
     await click('.auth-eye');
     assert.equal(await p.getAttribute('#auth-password', 'type'), 'text');
     await click('#auth-forgot');
-    await p.fill('#auth-email', 'notinvited@example.org');
+    await p.fill('#auth-email', 'student@example.org');
     await click('#auth-submit');
-    await p.waitForSelector('#notice[data-kind=error]');
+    await p.waitForSelector('#notice[data-kind=success]');
     assert(await p.locator('#tracker').isHidden());
     await click('#auth-switch');
     await p.fill('#auth-email', 'pantaashish2076@gmail.com');
@@ -215,6 +216,99 @@ const origin = 'http://localhost:4000';
     assert.equal(await p.evaluate(() => tab), 11);
     await click('#ws-mobile-nav button');
     assert.equal(await p.evaluate(() => tab), 3);
+    // A different verified user on the same device starts with an empty account.
+    await waitSync();
+    const ownerRecords = records;
+    const snapshot = structuredClone(records);
+    const ownerRevision = revision;
+    const ownerView = () =>
+      p.evaluate(() => [
+        names,
+        wsProfileName(),
+        state.group,
+        wsExamRecords(),
+        forestSessions(),
+        state.done,
+        state.tasks,
+      ]);
+    const beforeSetup = await ownerView();
+    student = true;
+    records = {};
+    await p.reload();
+    await p.waitForSelector('#study-setup[open]');
+    const fill = (k, v) => p.fill('#study-setup [name="' + k + '"]', v);
+    const advance = () => click('#study-setup .action');
+    await fill('name', 'Mira');
+    await fill('college', 'Test College');
+    await fill('semester', 'Semester 2');
+    await advance();
+    await fill('course0', 'Art & Design');
+    await fill('topics0', '# Design\nPerspective\nLine drawing');
+    await p.reload();
+    await p.waitForSelector('#study-setup [name=course0]');
+    assert.equal(await p.inputValue('#study-setup [name=course0]'), 'Art & Design');
+    await click('[data-action=courses]');
+    await fill('course1', 'History');
+    await advance();
+    await click('[data-action=slots]');
+    await fill('note0', 'Studio 3');
+    await fill('to0', '07:00');
+    await advance();
+    assert.match(await p.innerText('#study-setup [role=alert]'), /Check class/);
+    await fill('to0', '09:00');
+    await advance();
+    await fill('goal', 'GPA 3.9');
+    await fill('daily', '90');
+    await advance();
+    await p.waitForSelector('.mast');
+    await waitSync();
+    assert.match(await p.innerText('.mast'), /Mira[\s\S]*Test College · Semester 2 · GPA 3.9/);
+    assert.deepEqual(
+      await p.evaluate(() => [names, forestTarget(), wsExamRecords().length, forestSessions().length]),
+      [['Art & Design', 'History'], 90, 0, 0],
+    );
+    await p.evaluate(() => go(13));
+    assert.match(await p.innerText('#view'), /Studio 3/);
+    await p.evaluate(() => go(0));
+    await click('.ws-topic input');
+    await waitSync();
+    await load();
+    assert.equal(await p.locator('#study-setup').count(), 0);
+    await p.evaluate(() => go(0));
+    assert(await p.isChecked('.ws-topic input >> nth=0'));
+    await click('.ws-heading-actions button');
+    await fill('topics0', '# Design\nLine drawing\nPerspective');
+    await advance();
+    await advance();
+    await advance();
+    await waitSync();
+    assert(await p.isChecked('.ws-topic input >> nth=1'));
+    for (const width of [320, 1360]) {
+      await p.setViewportSize({ width, height: 820 });
+      for (let i = 0; i < 16; i++) {
+        assert.equal(
+          await p.evaluate((i) => {
+            go(i);
+            return document.documentElement.scrollWidth;
+          }, i),
+          width,
+          'Student page ' + i,
+        );
+      }
+    }
+    console.log(
+      'PASS first login, draft, personalized curriculum, routine, goals, isolation, editing and returning student',
+    );
+    assert.deepEqual(ownerRecords, snapshot);
+    student = false;
+    records = ownerRecords;
+    revision = ownerRevision;
+    await load();
+    assert.equal(await p.locator('#study-setup').count(), 0);
+    assert.deepEqual(await ownerView(), beforeSetup);
+    assert.deepEqual(records, snapshot);
+    assert.equal(revision, ownerRevision);
+    console.log('PASS returning owner skips onboarding with the original records and no extra writes');
     assert.deepEqual(errors, []);
     console.log('PASS 16 pages x 6 widths, mobile menu and bottom navigation');
   } finally {

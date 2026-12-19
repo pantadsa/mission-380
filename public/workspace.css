@@ -806,3 +806,33 @@ fieldset legend{color:var(--muted)}
  .period-time { font-size:11px }
  .day-periods small { display:none }
 }
+
+/* Student setup */
+#study-setup {padding:0;width:min(660px,calc(100% - 28px));background:var(--surface);overscroll-behavior:contain}
+#study-setup::backdrop {background:#0c120ff5}
+#study-setup form{display:block;padding:0;margin:0}
+.setup-banner{padding:20px 26px 24px;background:linear-gradient(95deg,#111a14f5,#121b15a6),url(/ridge.webp) center 46% /cover}
+.setup-banner .row{font-weight:600;font-size:15px;margin-bottom:22px}
+.setup-banner small{letter-spacing:.11em;color:#bed4bf;font-size:11px}
+.setup-banner h1{font-size:clamp(21px,4vw,28px);margin:5px 0 18px;outline:none;line-height:1.2}
+.setup-banner .ws-progress{background:#ffffff30;height:4px}
+.setup-body,.setup-grid,#study-setup fieldset{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.setup-body{padding:22px 26px 4px}
+.setup-body p{margin:0;line-height:1.6;color:var(--muted);font-size:14px}
+.setup-body p:empty{display:none}
+.setup-body button{justify-self:start}
+.setup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#study-setup label{min-width:0}
+#study-setup input,#study-setup select,#study-setup textarea{width:100%;min-width:0;background:var(--bg);font-weight:400}
+#study-setup textarea{resize:vertical;line-height:1.6}
+#study-setup fieldset{border:1px solid var(--border);border-radius:10px;padding:16px;margin:0;overflow-wrap:anywhere}
+#study-setup legend{font-size:13px;padding:0 6px;color:var(--accent)}
+.setup-foot{display:flex;gap:12px;padding:20px 26px;position:sticky;bottom:0;background:var(--surface)}
+.setup-foot button{min-height:42px}
+.student-day{padding:16px 0;border-top:1px solid var(--border)}
+.student-day h3{font-size:14px;margin:0 0 8px}
+@media(max-width:540px){
+ .setup-grid{grid-template-columns:minmax(0,1fr)}
+ .setup-banner,.setup-body,.setup-foot{padding-inline:16px}
+ #study-setup input,#study-setup select,#study-setup textarea{font-size:16px}
+}

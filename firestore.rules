@@ -13,11 +13,7 @@ service cloud.firestore {
       return isAuthenticated()
         && request.auth.token.email_verified == true
         && request.auth.token.firebase.sign_in_provider in ['google.com', 'password']
-        && request.auth.token.email in [
-          'pantaashish2076@gmail.com',
-          'pantaashish00@gmail.com',
-          'dilasha024@gmail.com'
-        ];
+        && request.auth.token.email is string;
     }
     function isValidProgress(data) {
       return data.keys().hasAll(['data'])

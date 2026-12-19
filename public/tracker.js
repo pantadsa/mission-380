@@ -65,6 +65,7 @@ const fmt=(d,opts)=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{...opts
 const offset=(d,i)=>new Date(Date.parse(d)+i*86400000).toISOString().slice(0,10)
 const clock=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kathmandu',hour:'2-digit',minute:'2-digit'})
 function classes(w){
+ if(studentPlan)return studentClasses(w)
  return week[w].map((a,i)=>{
  if(a==='break')return [periods[i],periods[i+1],i===2?'Lunch break':'Break']
  let [id,type,,...staff]=a.split('|')[state.group==='B'?1:0]||a.split('|')[0]
@@ -97,7 +98,8 @@ function refreshSchedule(){
 }
 setInterval(refreshSchedule,15000)
 document.addEventListener('visibilitychange',refreshSchedule)
-const defaults=()=>['15:30 Assignments and notes','20:00 Study one new topic','21:45 Practise questions and revise'].map((t,i)=>[t,false,'base'+i])
+const defaults=()=>studentPlan?[]:['15:30 Assignments and notes','20:00 Study one new topic','21:45 Practise questions and revise'].map((t,i)=>[t,false,'base'+i])
+let studentPlan=null
 let base,owner,records={},pending={},revision=0,busy=false,ready=false,legacy=false
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 function encode(s){
@@ -164,7 +166,7 @@ function refresh(){
  document.querySelectorAll('details').forEach((d,i)=>{if(i<open.length)d.open=open[i]})
 }
 async function syncNow(){
- if(busy)return
+ if(busy||document.getElementById("study-setup")?.open)return
  busy=true
  try{
   for(let tries=0;tries<6;tries++){
@@ -187,6 +189,15 @@ async function syncNow(){
      }catch{$('#warn').textContent='Could not read old progress on this device.'}
     }
     const next={...remote.records,...pending}
+    if(window.missionAccount?.student && !ready){
+     if(next['x:studentPlan'])applyStudentPlan(next['x:studentPlan'])
+     else if(!Object.keys(next).some(k=>/^(x:|d:|t:|e:|group$)/.test(k))){
+      status('Setting up')
+      openStudentSetup(remote.revision)
+      return
+     }
+    }
+    if(studentPlan && !same(studentPlan,next['x:studentPlan']))applyStudentPlan(next['x:studentPlan'])
     const changed=!same(next,records)
     if(ready&&changed&&document.querySelector('dialog[open],#view input:focus,#view textarea:focus,#view select:focus')&&!Object.keys(pending).length){status('Update waiting');return}
     records=next
@@ -228,7 +239,7 @@ function startSync(){
 ;
 const $=s=>document.querySelector(s),names=['Calculus II','DBMS','Operating Systems','Computer Graphics','Digital Logic','Java'],full=[names[0],'Database Management System',...names.slice(2,5),'Advanced Programming with Java'],codes=['MTH 210','CMP 222','CMP 232','CMP 234','ELX 110','CMP 228'],colors=['#b599ff','#62b7ff','#ffbe70','#55e6b4','#ff90a6','#88d4f4'],icons=['∫','▤','⚙','◇','01','☕'],today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kathmandu'}),types=['Unit test','Pre-board','University board']
 let state={done:{},tasks:{},exams:[['2026-12-28','2026-12-29','2026-12-31','2027-01-01','2027-01-04','2027-01-05'],[],[]]},tab=3,s=3,day=today(),exam=0
-const unit=(i,j)=>i===0&&j===5?7:j+1,keys=data.map((a,i)=>a.map((u,j)=>u.slice(1).map((_,k)=>i+'-'+j+'-'+k))),count=a=>a.filter(k=>state.done[k]).length,pct=(n,t)=>Math.round(1000*n/t)/10,rem=a=>pct(a.length-count(a),a.length)+'%',escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;'),bar=a=>'<div class=bar><i style="width:'+pct(count(a),a.length)+'%"></i></div>'
+const unit=(i,j)=>!studentPlan&&i===0&&j===5?7:j+1,keys=data.map((a,i)=>a.map((u,j)=>u.slice(1).map((_,k)=>i+'-'+j+'-'+k))),count=a=>a.filter(k=>state.done[k]).length,pct=(n,t)=>Math.round(1000*n/t)/10,rem=a=>pct(a.length-count(a),a.length)+'%',escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;'),bar=a=>'<div class=bar><i style="width:'+pct(count(a),a.length)+'%"></i></div>'
 function render(){
  const oldCal=document.querySelector('.calgrid'),oldScroll=oldCal?.scrollLeft,oldMonth=oldCal?.dataset.month;
  navigation();forestTheme();
