@@ -140,6 +140,46 @@ function status(msg,alert=false){
  if(typeof noteKey!=='undefined'&&noteKey&&!draft&&extras()[noteKey])noteStatus(alert?'Sync pending':msg.includes('Synced')?'Saved · '+hoursLocal(extras()[noteKey].updated)+' NPT':msg)
  $('#sync').classList.toggle('pending',alert)
 }
+// Keep timer changes independent of the larger progress queue. A reload can
+// interrupt the acknowledgement of an earlier action while a newer one waits.
+let timerFlight=null, previousFlight=null
+function timerStorage(){
+ const stores=[]
+ try{stores.push(localStorage)}catch{}
+ try{stores.push(sessionStorage)}catch{}
+ return stores
+}
+function checkpointTimer(){
+ const timer=pending.liveTimer
+ if(!timer)return
+ const entry=JSON.stringify({timer,flight:timerFlight||previousFlight,
+  session:timer.finished?extras()['session-'+timer.finished]:null})
+ for(const store of timerStorage()){
+  try{store.setItem('m380.timer.pending.'+owner,entry)}catch{}
+ }
+}
+function clearCheckpoint(id){
+ for(const store of timerStorage()){
+  try{
+   const key='m380.timer.pending.'+owner
+   if(JSON.parse(store.getItem(key)||'null')?.timer?.id===id)store.removeItem(key)
+  }catch{}
+ }
+ previousFlight=null
+}
+function loadCheckpoint(){
+ for(const store of timerStorage()){
+  try{
+   const entry=JSON.parse(store.getItem('m380.timer.pending.'+owner)||'null')
+   if(!entry?.timer?.id)continue
+   if(pending.liveTimer && pending.liveTimer.id!==entry.timer.id && pending.liveTimer.id!==entry.flight)continue
+   pending.liveTimer=entry.timer
+   previousFlight=entry.flight
+   if(entry.timer.finished&&entry.session)pending['x:session-'+entry.timer.finished]=entry.session
+   return
+  }catch{}
+ }
+}
 function cache(){
  try{localStorage.setItem('m380.queue.'+owner,JSON.stringify(pending))}
  catch{$('#warn').textContent='Browser storage unavailable. Keep this tab open until synced.'}
@@ -196,12 +236,19 @@ async function syncNow(){
       }
      }catch{$('#warn').textContent='Could not read old progress on this device.'}
     }
+    if(!ready)loadCheckpoint()
     // A stale pause, reset or automatic finish must never revive a replaced timer.
     const cloud=remote.records.liveTimer
     const queued=pending.liveTimer
+    if(queued && cloud?.id && cloud.id===previousFlight){
+     queued.parent=cloud.id
+     previousFlight=null
+     checkpointTimer()
+    }
     if(queued && queued.id!==cloud?.id && queued.parent!==(cloud?.id||null)){
      if(queued.finished && (cloud?.run?.id===queued.finished || remote.records['x:session-'+queued.finished]!==undefined))
       delete pending['x:session-'+queued.finished]
+     clearCheckpoint(queued.id)
      delete pending.liveTimer
      cache()
     }
@@ -233,20 +280,29 @@ async function syncNow(){
     return
    }
    const patch={...pending}
+   if(patch.liveTimer){
+    timerFlight=patch.liveTimer.id
+    checkpointTimer()
+   }
    const res=await accountFetch('/api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner,revision,patch}),keepalive:JSON.stringify(patch).length<50000,signal:AbortSignal.timeout(12000)})
-   if(res.status===409)continue
+   timerFlight=null
+   if(res.status===409){previousFlight=null;continue}
    if(!res.ok)throw Error()
    revision=(await res.json()).revision
    // A second action may have been queued while the first write was in flight.
    if(patch.liveTimer && pending.liveTimer && patch.liveTimer.id!==pending.liveTimer.id){
     pending.liveTimer.parent=patch.liveTimer.id
+    previousFlight=null
+    checkpointTimer()
    }
    for(const k in patch)if(same(patch[k],pending[k]))delete pending[k]
    cache()
+   if(patch.liveTimer&&!pending.liveTimer)clearCheckpoint(patch.liveTimer.id)
    if(!Object.keys(pending).length){if(legacy){try{localStorage.setItem('m380.imported','yes')}catch{}legacy=false}status('Synced');return}
   }
   throw Error()
  }catch{
+  if(timerFlight){previousFlight=timerFlight;timerFlight=null}
   status('Retry sync',true)
   if(!ready)$('#warn').innerHTML='<a href="/">Reload to reconnect</a>'
  }finally{busy=false;if(checkAgain){checkAgain=false;queueMicrotask(syncNow)}}
@@ -361,6 +417,7 @@ function forestPersist(finished=null){
  const value=structuredClone({id:crypto.randomUUID(),parent,run:forestRun,break:forestBreak,finished})
  appliedTimer=value.id
  records.liveTimer=pending.liveTimer=value
+ checkpointTimer()
  // Include the history entry and the stopped timer in one conditional write.
  save()
 }
@@ -389,7 +446,31 @@ function forestRestore(){
   forestNotes=x.run.notes||''
  }
  if(x?.break&&Number.isFinite(x.break.left))forestBreak=x.break
- if(!value&&initial&&(forestRun||forestBreak))forestPersist()
- if(initial&&value){try{localStorage.removeItem(key)}catch{}}
+ if(!value&&initial&&(forestRun||forestBreak)){
+  forestPersist()
+  try{if(localStorage.getItem('m380.timer.pending.'+owner))localStorage.removeItem(key)}catch{}
+ }
+ if(initial&&(forestRun||forestBreak))tab=4
+ // Only retire a legacy copy once its own session has been accounted for.
+ if(initial&&value){
+  try{
+   const old=JSON.parse(localStorage.getItem(key)||'null')
+   if(old?.run?.id && (old.run.id===forestRun?.id||extras()['session-'+old.run.id]))localStorage.removeItem(key)
+   else if(old?.run?.id&&!forestRun&&!forestBreak&&Number.isFinite(old.run.limit)&&
+      confirm('A study timer from before live sync is still on this device. Restore it with its original start time?')){
+    forestRun=old.run
+    forestBreak=old.break||null
+    forestSubject=forestRun.subject
+    forestMinutes=forestRun.limit/60
+    forestActivity=forestActivities.includes(forestRun.activity)?forestRun.activity:'Studying'
+    forestTopic=forestRun.topic||''
+    forestGoal=forestRun.goal||''
+    forestNotes=forestRun.notes||''
+    tab=4
+    forestPersist()
+    if(localStorage.getItem('m380.timer.pending.'+owner))localStorage.removeItem(key)
+   }
+  }catch{}
+ }
 }
 function forestStudyStreak(){const dates=new Set(forestSessions().filter(x=>x.seconds>0).map(x=>x.date));let d=dates.has(today())?today():offset(today(),-1),n=0;while(dates.has(d)){n++;d=offset(d,-1)}return n}
