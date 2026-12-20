@@ -5,20 +5,28 @@
 <meta name="theme-color" content="#090E1A" media="(prefers-color-scheme:dark)"><meta name="theme-color" content="#F5F7FB" media="(prefers-color-scheme:light)"><title>Sign in · Mission Study</title>
 <link rel="stylesheet" href="/workspace.css?v=today1">
 <link rel="stylesheet" href="/flip-clock.css?v=forest1">
-<link rel="stylesheet" href="/auth.css?v=forest1">
 <link rel="icon" type="image/svg+xml" href="/summit.svg">
 <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/midnight.css?v=aurora1">
+<link rel="stylesheet" href="/midnight.css?v=blue1">
+<link rel="stylesheet" href="/auth.css?v=blue1">
 </head>
 <body>
 <main id="gate" class="auth-shell">
   <aside class="auth-visual">
-    <div class="wordmark"><img src="/summit.svg" width="33" height="33" alt=""><span class="ws-brand-text">Mission <em>Study</em></span></div>
-    <div class="auth-caption"><h2>One subject.<br>One session at a time.</h2><p>Plan your study, protect your focus and keep track of what you learn.</p></div>
+    <picture aria-hidden="true">
+      <source media="(max-width: 800px)" srcset="/blue-hour-mobile.webp">
+      <img src="/blue-hour.webp" alt="" width="1122" height="1402" fetchpriority="high">
+    </picture>
+    <div class="wordmark"><svg width="34" height="34" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+<path d="M1 29 13 6l4 7-8 16zm11 0L24 6l11 23h-8l-4-9-4 9z" fill="#DBB77B"/>
+</svg>
+<span class="ws-brand-text">Mission <em>Study</em></span></div>
+    <div class="auth-caption"><h2>Great futures begin<br><em>with small sessions.</em></h2></div>
   </aside>
   <div class="auth-side">
     <div class="auth-content">
-      <div class="auth-header"><h1 id="auth-heading">Welcome back.</h1><p id="auth-description">Sign in to your personal workspace.</p></div>
+      <div class="auth-header"><h1 id="auth-heading">Welcome back.</h1><p id="auth-description">Your mission continues here.</p></div>
+      <div id="auth-alternative"><button id="login" type="button" disabled><span class="ws-google" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.5 9.5 0 0 1-4.1 6.3v5.1h6.7c3.9-3.6 6-8.9 6-15.1Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.3 0-9.9-3.6-11.5-8.4H5.6v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.5 27.5a12 12 0 0 1 0-7V15H5.6a20 20 0 0 0 0 18l6.9-5.5Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4a20 20 0 0 0-18.4 11l6.9 5.5c1.6-4.8 6.2-8.4 11.5-8.4Z"/></svg></span><span id="auth-google-label">Continue with Google</span></button><div class="auth-divider"><span>OR</span></div></div>
       <form id="auth-form" method="post" onsubmit="return false">
         <label id="auth-name-field" hidden>Full name<input id="auth-name" name="name" type="text" placeholder="Your full name" autocomplete="name" maxlength="80"></label>
         <label>Email address<input id="auth-email" type="email" placeholder="you@example.com" autocomplete="email" required maxlength="254"></label>
@@ -29,7 +37,6 @@
       </form>
       <button id="auth-link-password" class="auth-link-account" type="button" hidden>Verify with Google to add a password</button>
       <button id="auth-resend" class="auth-link-account" type="button" hidden>Resend verification email</button>
-      <div id="auth-alternative"><div class="auth-divider"><span>OR</span></div><button id="login" type="button" disabled><span class="ws-google" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.5 9.5 0 0 1-4.1 6.3v5.1h6.7c3.9-3.6 6-8.9 6-15.1Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.3 0-9.9-3.6-11.5-8.4H5.6v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.5 27.5a12 12 0 0 1 0-7V15H5.6a20 20 0 0 0 0 18l6.9-5.5Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4a20 20 0 0 0-18.4 11l6.9 5.5c1.6-4.8 6.2-8.4 11.5-8.4Z"/></svg></span><span id="auth-google-label">Continue with Google</span></button></div>
       <p id="notice" role="status" aria-live="polite">Connecting securely…</p>
       <p class="auth-switch"><span id="auth-switch-label">New here?</span> <button id="auth-switch" type="button" class="auth-link">Create an account</button></p>
       <footer class="auth-footer"><span class="auth-lock" aria-hidden="true"></span> Private workspace · By invitation only</footer>
@@ -50,6 +57,6 @@
  <nav id="ws-mobile-nav" aria-label="Mobile navigation"></nav>
  <dialog id="taskModal" aria-label="Edit plan"></dialog><dialog id="hubModal" aria-label="Edit tools"></dialog><dialog id="forestModal" aria-label="Workspace actions"></dialog>
 </div>
-<script src="/workspace.js?v=ddf5e27"></script><script src="/flip-clock.js?v=study1"></script><script type="module" src="/login.js?v=study1"></script><script src="https://accounts.google.com/gsi/client" async></script><script src="/classroom.js?v=10"></script>
+<script src="/workspace.js?v=ddf5e27"></script><script src="/flip-clock.js?v=study1"></script><script type="module" src="/login.js?v=blue1"></script><script src="https://accounts.google.com/gsi/client" async></script><script src="/classroom.js?v=10"></script>
 </body>
 </html>

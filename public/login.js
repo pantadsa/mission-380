@@ -39,7 +39,7 @@ function view(next,clear=true){
  mode=next;canLink=false;registerLink.hidden=true;resend.hidden=true;
  const registration=mode==='register', reset=mode==='reset';
  $('auth-heading').textContent=registration?'Create your account.':reset?'Reset your password.':'Welcome back.';
- $('auth-description').textContent=registration?'Set up your private study workspace. Invitation required.':reset?'Enter your authorized email to receive a reset link.':'Sign in to your personal workspace.';
+ $('auth-description').textContent=registration?'Set up your private study workspace. Invitation required.':reset?'Enter your authorized email to receive a reset link.':'Your mission continues here.';
  $('auth-name-field').hidden=!registration;$('auth-name').required=registration;
  $('auth-confirm-field').hidden=!registration;$('auth-confirm').required=registration;
  $('auth-password-field').hidden=reset;$('auth-password').required=!reset;
