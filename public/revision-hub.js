@@ -124,8 +124,8 @@
   }
   function draw(){
     if(!current())return;
-    const tabs=[['home','Overview'],['library','My revisions'],['mistakes','Mistake notebook'],['exam','Exam mode'],['brain','Brain dump'],['teach','Teach AI']];
-    const nav='<nav class="rh-tabs" aria-label="Revision sections">'+tabs.map(([k,v])=>btn('screen',v,k,screen===k?'selected':'')).join('')+'</nav>';
+    const tabs=[['home','Overview','Overview','dashboard'],['library','My revisions','My revisions','layers'],['mistakes','Mistake notebook','Mistakes','notes'],['exam','Exam mode','Exam mode','exam'],['brain','Brain dump','Brain dump','book'],['teach','Teach AI','Teach AI','sparkles']];
+    const nav='<nav class="rh-tabs" aria-label="Revision sections">'+tabs.map(([k,v,short,icon])=>'<button type="button" data-action="screen" data-id="'+k+'" aria-label="'+esc(v)+'" '+(screen===k?'aria-current="page" ':'')+'class="rh-btn '+(screen===k?'selected':'')+'">'+wsIcon(icon)+'<span class="rh-tab-full">'+esc(v)+'</span><span class="rh-tab-short" aria-hidden="true">'+esc(short)+'</span></button>').join('')+'</nav>';
     const pages={home,library,wizard,pack:packView,flash:flashView,quiz:quizView,mistakes:mistakeView,exam:examView,brain:()=>tutorView('brain'),teach:()=>tutorView('teach')};
     root.innerHTML=nav+'<div class="rh-notice" role="status" data-message>'+esc(message)+'</div>'+(pages[screen]||home)();
   }
@@ -139,7 +139,7 @@
     const goal=weekGoal(), progress=Math.min(100,Math.round(reviewedToday/goal*100)), topicCount=Object.values(state.done).filter(Boolean).length;
     return head('Revision Hub','Personal learning studio · Powered by DASH AI')+
       '<section class="rh-hero"><div><div class="rh-eyebrow">MISSION 3.80 · DAILY FOCUS</div><h2>Keep going, '+esc(name)+'.</h2><blockquote>“'+esc(quote)+'”</blockquote><p>'+esc(streak()?streak()+'-day revision streak. Protect your momentum.':topicCount?topicCount+' syllabus topics completed. Turn understanding into recall.':'Every small revision session brings you closer to your goal.')+'</p><div class="rh-actions">'+btn('start','Start revision','', 'primary')+(ps.length?btn('open','Continue last revision',ps[0].id,'hero-secondary'):'')+'</div></div></section>'+
-      '<div class="rh-stats">'+metric(due.length,'Cards due today','Active recall')+metric(completed.length,'Revision sets','Generated & saved')+metric(ts.filter(t=>t.score>=80).length,'Mastered topics','80%+ recall')+metric(weak.length,'Weak topics','Below 60%')+metric(streak()+' days','Revision streak','Practice consistently')+'</div>'+
+      '<div class="rh-stats rh-stats-home">'+metric(due.length,'Cards due today','Active recall')+metric(completed.length,'Revision sets','Generated & saved')+metric(ts.filter(t=>t.score>=80).length,'Mastered topics','80%+ recall')+metric(weak.length,'Weak topics','Below 60%')+metric(streak()+' days','Revision streak','Practice consistently')+'</div>'+
       '<div class="rh-columns">'+panel('Today’s goal','<div class="rh-row"><div><strong>'+reviewedToday+' / '+goal+' flashcards</strong><small>Unique cards reviewed today</small></div><label class="rh-goal">Goal <input type="number" min="1" max="80" value="'+goal+'" data-field="goal"></label></div><div class="rh-progress"><i style="width:'+progress+'%"></i></div><div class="rh-actions">'+btn('due','Review due cards ('+due.length+')','','primary',!due.length)+btn('weak','Weak-topic practice ('+openMistakes().length+')','', '',!openMistakes().length)+'</div>')+
       panel('Upcoming exams',examRows(3)+btn('screen','Open exam mode','exam'))+'</div>'+
       '<div class="rh-columns">'+panel('Subject mastery',names.map((n,i)=>{const m=mastery(i);return '<div class="rh-mastery"><div><strong>'+esc(n)+'</strong><small>'+ (m===null?'Not assessed':m+'%')+'</small></div><div class="rh-progress"><i style="width:'+(m??0)+'%;background:'+colors[i]+'"></i></div></div>'}).join('')+'<p class="rh-help">Based on practice results and self-rated recall, not syllabus completion.</p>')+
@@ -449,3 +449,4 @@
   }
   window.RevisionHub=Object.freeze({mount,sessionFinished});
 })();
+
