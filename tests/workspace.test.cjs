@@ -127,4 +127,63 @@ vm.runInContext(fs.readFileSync('public/tracker.js','utf8'),ctx,{filename:'track
  assert.equal(remote['x:studyTarget'],200);assert.equal(remote['x:remindersOff'],true);assert.equal(remote.group,'B');assert.equal(run('studyDefaultMinutes()'),50);assert.equal(run("studyBreakMinutes('short')"),7);
  console.log('PASS Firebase-compatible mock read/write, custom subject archive, exact timer duration/paused time/breaks, duplicate prevention, weekly goal, task completion, manual session and settings; writes:',writes);
  for(let i=0;i<=15;i++){run('go('+i+')');assert(!els.view.innerHTML.includes('undefined'),'post-change page '+i);if(process.env.WRITE_FIXTURES)fs.writeFileSync('rendered/post-'+i+'.html',els.view.innerHTML)}
+ // Floating timer integration: fake the browser API, but use real tracker and sync.
+ vm.runInContext(fs.readFileSync('public/floating-timer.js','utf8'),ctx,{filename:'floating-timer.js'});
+ els.feedback=new E();
+ run('go(4)');
+ assert.match(els.view.innerHTML,/missionFloatingTimer\.open\(\)/);
+ await run('missionFloatingTimer.open()');
+ assert.match(els.feedback.textContent,/desktop Chrome/);
+ let opens=0, pip, notifications=0, notesPlayed=0, focusCalls=0;
+ ctx.focus=()=>focusCalls++;
+ ctx.Notification=class {static permission='default';static async requestPermission(){this.permission='granted';return 'granted'}constructor(){notifications++}close(){}};
+ ctx.AudioContext=class {
+   state='running';currentTime=0;destination={};
+   resume(){return Promise.resolve()}close(){this.state='closed';return Promise.resolve()}
+   createOscillator(){return {frequency:{},connect(){},start(){notesPlayed++},stop(){}}}
+   createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}}
+ };
+ function openPiP(){
+   const elements={}, listeners={}; let timer=null;
+   const doc={head:new E('head'),body:new E('body'),createElement(tag){
+     const el=new E(tag);
+     if(tag==='main')el.querySelector=sel=>elements[sel]??=new E();
+     return el;
+   }};
+   return {document:doc,elements,closed:false,focus(){focusCalls++},setInterval(fn){timer=fn;return 1},clearInterval(){timer=null},addEventListener(k,fn){listeners[k]=fn},tick(){timer?.()},close(){this.closed=true;listeners.pagehide?.()},click(id){const el=elements['#'+id];if(!el.disabled)return Promise.all((el.events.click||[]).map(fn=>fn()))}};
+ }
+ ctx.documentPictureInPicture={async requestWindow(opts){opens++;assert(opts.width>=300);return pip=openPiP()}};
+ run('forestReset();forestSubject=3;forestEdit(1)');
+ await run('missionFloatingTimer.open()');
+ const el=id=>pip.elements['#'+id];
+ assert.equal(el('time').textContent,'01:00');assert.equal(el('subject').textContent,'Computer Graphics');
+ await run('missionFloatingTimer.open()');assert.equal(opens,1);
+ await pip.click('notifications');assert.equal(el('notifications').textContent,'Desktop alerts on');
+ run('forestToggle()');pip.tick();
+ const floatId=run('forestRun.id');
+ assert.equal(el('status').textContent,'Focusing');
+ now+=10000;pip.tick();assert.equal(el('time').textContent,'00:50');
+ await pip.click('toggle');assert.equal(el('status').textContent,'Paused');now+=30000;pip.tick();assert.equal(el('time').textContent,'00:50');
+ await pip.click('toggle');run('forestStartBreak(1)');pip.tick();assert.equal(el('status').textContent,'Break');
+ now+=15000;pip.tick();assert.equal(el('time').textContent,'00:45');
+ await pip.click('finish');assert.equal(el('status').textContent,'Paused');assert.equal(el('time').textContent,'00:50');
+ await pip.click('toggle');run('go(3)');doc.hidden=true;
+ now+=51000;pip.tick();assert.equal(el('time').textContent,'00:00');assert.equal(el('status').textContent,'Completed');
+ assert.equal(notifications,1);assert.equal(notesPlayed,3);
+ assert.equal(run("extras()['session-"+floatId+"'].seconds"),60);
+ pip.tick();assert.equal(notifications,1);
+ for(let i=0;i<25&&run('busy');i++)await wait();
+ assert.equal(remote['x:session-'+floatId].seconds,60);
+ assert.equal(run("forestSessions().filter(s=>s.seconds===60).length"),1);
+ pip.close();assert(pip.closed);
+ doc.hidden=false;await run('missionFloatingTimer.open()');assert.equal(el('status').textContent,'Completed');assert.equal(notifications,1);
+ await pip.click('toggle');const continued=run('forestRun.id');
+ await pip.click('return');assert.equal(run('tab'),4);assert(focusCalls>0);
+ ctx.confirm=()=>false;await pip.click('reset');assert.equal(run('forestRun.id'),continued);
+ ctx.confirm=()=>true;await pip.click('reset');assert.equal(run('forestRun'),null);
+ await pip.click('toggle');const stillRunning=run('forestRun.id');pip.close();assert.equal(run('forestRun.id'),stillRunning);
+ run('forestReset()');
+ ctx.documentPictureInPicture={requestWindow:async()=>{throw Error('blocked')}};
+ await run('missionFloatingTimer.open()');assert.match(els.feedback.textContent,/Could not open/);
+ console.log('PASS floating timer API mock: unsupported browser, single window, start, pause, resume, breaks, cross-page countdown, exact completion, one notification/chime, sync once, cancelled reset, return, close without stopping, rejected API.');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -53,6 +53,7 @@ const wsIcons = {
     '<path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" />',
   coffee:
     '<path d="M10 2v2" /><path d="M14 2v2" /><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /><path d="M6 2v2" />',
+  floating: '<rect x="3" y="4" width="18" height="16" rx="2" /><rect x="11" y="11" width="7" height="6" rx="1" />',
   fullscreen:
     '<path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />',
   reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />',
@@ -1501,7 +1502,9 @@ function wsFocus() {
   const t = wsTotals(),
     target = forestTarget() * 60;
   return (
-    wsHead('Study Timer', '', wsButton('Fullscreen', 'fullscreen', 'focusFullscreen()', 'ws-secondary')) +
+    wsHead('Study Timer', '',
+      wsButton('Float timer', 'floating', 'missionFloatingTimer.open()', 'ws-secondary') +
+      wsButton('Fullscreen', 'fullscreen', 'focusFullscreen()', 'ws-secondary')) +
     '<div class="ws-focus-layout"><section class="ws-focus-main"><div id="focusroom"><div class="ws-focus-heading"><span>' +
     wsIcon('timer') +
     ' Study session</span><small>Space · Start / pause</small></div><div id="forestRing" class="ws-focus-ring"><div><small>TIME REMAINING</small><strong id="forestDigits" role="timer" aria-label="Remaining time">--:--</strong><span id="forestCurrent">' +
