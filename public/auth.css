@@ -1,11 +1,11 @@
 /* Blue Hour. Keep all colour overrides inside the sign-in gate. */
 @font-face {
-  font-family: "Playfair Display";
+  font-family: "Mission Editorial";
   src: url("/fonts/playfair-400Regular.woff") format("woff");
   font-display: swap;
 }
 @font-face {
-  font-family: "Playfair Display";
+  font-family: "Mission Editorial";
   src: url("/fonts/playfair-400Regular_Italic.woff") format("woff");
   font-style: italic;
   font-display: swap;
@@ -81,7 +81,7 @@
 .auth-caption { text-align: center }
 .auth-caption h2 {
   color: var(--ivory);
-  font: 400 min(4.3vw,7.5vh,84px)/1.13 "Playfair Display", Georgia, serif;
+  font: 400 min(4.3vw,7.5vh,84px)/1.13 "Mission Editorial", Georgia, serif;
   letter-spacing: -.035em;
   text-shadow: 0 2px 14px #0009;
 }
