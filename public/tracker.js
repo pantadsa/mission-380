@@ -324,6 +324,7 @@ function render(){
  const oldCal=document.querySelector('.calgrid'),oldScroll=oldCal?.scrollLeft,oldMonth=oldCal?.dataset.month;
  navigation();forestTheme();
  const views={0:wsSubjectsPage,1:wsTasks,2:wsExams,3:wsDashboard,4:wsFocus,5:()=>wsHead('Google Classroom','Access your connected college courses and resources.')+classroomView(),6:()=>wsHead('AI Tools Hub','Your directory of external study and productivity tools.')+aiHub(),7:wsAchievements,8:wsTracker,9:wsAnalytics,15:wsNotes,10:wsHistoryPage,11:wsSettings,12:agenda,13:wsTimetable,14:wsRoutinePage};
+ if(tab===16 && window.RevisionHub){window.RevisionHub.mount($('#view'));wsLiveUpdate();return}
  $('#view').innerHTML=(views[tab]||wsDashboard)();
  const newCal=document.querySelector('.calgrid');if(newCal&&oldMonth===newCal.dataset.month&&oldScroll!=null)newCal.scrollLeft=oldScroll;
  wsLiveUpdate();
@@ -420,6 +421,7 @@ function forestFinish(){
   const end=r.mode==='stopwatch'?Date.now():r.started?Math.min(Date.now(),r.started+Math.max(0,r.limit-r.elapsed)*1000):Date.now()
   const record={date:r.date,subject:r.subject,seconds:s,start:r.start,finished:new Date(end).toISOString(),type:forestActivities.includes(r.activity)?r.activity:'Focus',mode:forestMode,topic:r.topic||'',breakSeconds:r.breakSeconds,goal:r.goal||'',notes:[r.goal,r.notes].filter(Boolean).join(' · ')}
   extras()['session-'+r.id]=record;forestSummary=record
+  queueMicrotask(()=>window.RevisionHub?.sessionFinished(r.id,record))
  }
  forestPersist(r.id)
  if(typeof tab==='undefined'||![1,11,15].includes(tab))render()
@@ -565,3 +567,4 @@ function forestRestore(){
  }
 }
 function forestStudyStreak(){const dates=new Set(forestSessions().filter(x=>x.seconds>0).map(x=>x.date));let d=dates.has(today())?today():offset(today(),-1),n=0;while(dates.has(d)){n++;d=offset(d,-1)}return n}
+
