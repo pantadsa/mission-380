@@ -1,0 +1,32 @@
+name: Revision Hub tests
+on:
+  pull_request:
+    paths:
+      - 'public/**'
+      - 'tests/revision-hub-*'
+      - '.github/workflows/revision-hub-check.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --check public/revision-hub.js && node --check public/dash-ai.js && node --check public/tracker.js && node --check public/workspace.js
+      - run: node tests/revision-hub-logic.cjs
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 8740 --directory public &
+          python tests/revision-hub-smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: revision-hub-test-screenshots
+          path: /tmp/revision-*.png

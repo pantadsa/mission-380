@@ -1,0 +1,144 @@
+"""Browser smoke test against an isolated Firebase/Puter fixture.
+
+Run in this repository with Python Playwright + Chromium and a local web server
+serving public/ on 8740. No live credentials, provider calls or cloud writes.
+"""
+import json, time, os
+from playwright.sync_api import sync_playwright, expect
+
+origin = "http://localhost:8740"
+# Fixture starts with unrelated saved study data and a completed Java topic.
+remote = {"owner":"fixture-user", "revision":0, "records":{"d:5-1-0":True,"x:fixture-sentinel":{"keep":"unchanged"}}}
+fixture = """window.missionAccount = {displayName:'Test Student'};
+window.accountFetch=async(_,opts={})=>fetch('/test-progress',{method:opts.method||'GET',body:opts.body,headers:{'Content-Type':'application/json'}});
+window.watchTimer=async()=>{};
+const script=document.createElement('script');script.src='/tracker.js';
+script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false};document.body.append(script);"""
+# Known answers are fixtures, never sent to real AI and never included in production.
+puter = """window.__aiCalls=[]; window.puter={
+auth:{isSignedIn:()=>true,signIn:async()=>{},signOut:async()=>{}},ai:{chat:async(messages,opts)=>{
+ const p=messages.at(-1).content;window.__aiCalls.push({p,model:opts.model});
+ const topic='Review OOP principles';
+ let v=p.includes('flashcards with string')?JSON.stringify([{q:'What is inheritance?',a:'A class derives accessible members from another class.',topic},{q:'What is abstraction?',a:'Hiding implementation details.',topic}]):
+ p.includes('array of 6 to 10 questions')?JSON.stringify([{q:'Which keyword extends a class?',type:'mcq',options:['extends','implements'],answer:'extends',explanation:'extends declares a superclass.',topic},{q:'What is abstraction?',type:'short',options:[],answer:'Hiding implementation details.',explanation:'Abstraction exposes essentials.',topic}]):
+ p.includes('directed relationships')?JSON.stringify([{from:'Class',relation:'extends',to:'Superclass'}]):
+ p.includes('Evaluate this')?'Understanding: 80/100. Good explanation. Include examples.':'OOP organizes programs into classes and objects. Inheritance supports reuse.';
+ return (async function*(){await new Promise(r=>setTimeout(r,40));yield {text:v.slice(0,Math.ceil(v.length/2))};await new Promise(r=>setTimeout(r,35));yield {text:v.slice(Math.ceil(v.length/2))};yield {type:'usage',finish_reason:'stop'}})();
+}}};"""
+def routes(page):
+    def route_progress(route):
+        global remote
+        req=route.request
+        if req.method=="POST":
+            b=req.post_data_json
+            if b["owner"]!=remote["owner"]:return route.fulfill(status=403)
+            if b["revision"]!=remote["revision"]:return route.fulfill(status=409)
+            remote["records"].update(b["patch"]);remote["revision"]+=1
+            return route.fulfill(json={"revision":remote["revision"]})
+        return route.fulfill(json=remote)
+    page.route("**/login.js*",lambda r:r.fulfill(content_type="application/javascript",body=fixture))
+    page.route("**/test-progress",route_progress)
+    page.route("https://**",lambda r:r.abort())
+    page.add_init_script(puter)
+
+def open_page(context):
+    page=context.new_page();errors=[]
+    page.on("pageerror",lambda err:errors.append(str(err)))
+    routes(page);page.goto(origin,wait_until="domcontentloaded")
+    page.wait_for_function("typeof ready!=='undefined' && ready")
+    return page,errors
+
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"),headless=True,args=["--no-sandbox"])
+    desktop=browser.new_context(viewport={"width":1440,"height":1000},color_scheme="dark")
+    page,errors=open_page(desktop)
+    before=time.perf_counter();page.locator('#workspace-nav button',has_text='Revision Hub').click()
+    expect(page.locator('#revision-hub h1')).to_have_text('Revision Hub')
+    print("Hub paint (local fixture): %.0f ms"%((time.perf_counter()-before)*1000),flush=True)
+    page.screenshot(path="/tmp/revision-overview.png",full_page=True)
+    page.get_by_role('button',name='Start revision',exact=True).click()
+    page.locator('#revision-hub [data-action=subject][data-id="5"]').click()
+    page.locator('#revision-hub [data-action=chapter][data-id="1"]').click()
+    page.get_by_role('button',name='Completed topics',exact=True).click()
+    assert page.locator('[data-field=topic][value="0"]').is_checked()
+    page.get_by_role('button',name='Continue',exact=True).click()
+    page.get_by_role('button',name='Continue',exact=True).click()
+    page.locator('[data-field=material][value=map]').check()
+    page.get_by_role('button',name='Generate my revision').click()
+    expect(page.get_by_text('Revision ready.',exact=False)).to_be_visible(timeout=15000)
+    expect(page.locator('#revision-hub h1')).to_have_text('Object-oriented Java')
+    assert page.evaluate("window.__aiCalls.length")==5
+    expect(page.get_by_text('OOP organizes programs',exact=False).first).to_be_visible()
+    assert page.locator('.rh-edge').count()==1
+    print("Verified progressive generation: 5 streamed fixture requests / 5 stages.",flush=True)
+    page.screenshot(path="/tmp/revision-generated.png",full_page=True)
+    page.get_by_role('button',name='Study flashcards (2)').click()
+    expect(page.locator('.rh-face.front strong')).to_have_text('What is inheritance?')
+    page.locator('[data-action=flip]').click();expect(page.locator('.rh-flip')).to_have_class('rh-flip flipped')
+    page.get_by_role('button',name='Good',exact=True).click()
+    page.locator('[data-action=flip]').click();page.get_by_role('button',name='Again',exact=True).click()
+    expect(page.get_by_text('Flashcard practice complete.',exact=False)).to_be_visible()
+    assert page.evaluate("Object.keys(extras()).filter(k=>k.startsWith('rh-card-')).length")==2
+    page.get_by_role('button',name='Continue last revision').click()
+    page.get_by_role('button',name='Test yourself (2)').click()
+    page.get_by_role('button',name='implements',exact=True).click();page.get_by_role('button',name='Check answer',exact=True).click()
+    expect(page.get_by_text('Needs practice',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Next question',exact=True).click()
+    page.locator('[data-field=quizAnswer]').fill('Hiding implementation details.')
+    page.get_by_role('button',name='Check answer',exact=True).click()
+    page.get_by_role('button',name='See results',exact=True).click()
+    expect(page.get_by_text('50%',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Mistake notebook',exact=True).click()
+    expect(page.get_by_text('Your answer: implements')).to_be_visible()
+    page.get_by_role('button',name='Practice again',exact=True).click()
+    page.get_by_role('button',name='extends',exact=True).click();page.get_by_role('button',name='Check answer',exact=True).click()
+    page.get_by_role('button',name='See results',exact=True).click()
+    expect(page.get_by_text('100%',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Mistake notebook',exact=True).click()
+    expect(page.get_by_text('Resolved',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Brain dump',exact=True).click()
+    page.locator('[data-field=tutorTopic]').fill('OOP')
+    page.locator('[data-field=tutorAnswer]').fill('Classes contain methods and data.')
+    page.get_by_role('button',name='Get feedback',exact=True).click()
+    expect(page.get_by_text('Feedback saved.',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Teach AI',exact=True).click()
+    page.locator('[data-field=tutorTopic]').fill('Classes')
+    page.locator('[data-field=tutorAnswer]').fill('A class is a blueprint.')
+    page.get_by_role('button',name='Get feedback',exact=True).click()
+    expect(page.get_by_text('Feedback saved.',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Exam mode',exact=True).click()
+    expect(page.locator('#revision-hub h1')).to_have_text('Exam mode')
+    expect(page.get_by_text('Priority subjects',exact=True)).to_be_visible()
+    # Both timer modes finish via the existing tracker path.
+    for mode in ['stopwatch','countdown']:
+        page.evaluate("go(4)"); page.evaluate(f"forestSetMode('{mode}');forestToggle()")
+        page.wait_for_timeout(1160);page.evaluate("forestFinish()")
+        expect(page.locator('#rh-session-prompt')).to_be_visible()
+        page.locator('#rh-session-prompt [data-session=skip]').click()
+    page.evaluate("go(16)")
+    page.get_by_role('button',name='My revisions',exact=True).click()
+    expect(page.get_by_text('Object-oriented Java',exact=True).first).to_be_visible()
+    page.wait_for_function("Object.keys(pending).length===0")
+    assert remote['records']['x:fixture-sentinel']=={"keep":"unchanged"}
+    assert remote['records']['d:5-1-0'] is True
+    assert len([k for k in remote['records'] if k.startswith('x:session-')])==2
+    calls=page.evaluate("window.__aiCalls.length")
+    page.get_by_role('button',name='Overview',exact=True).click()
+    page.get_by_role('button',name='Continue last revision').click()
+    assert page.evaluate("window.__aiCalls.length")==calls
+    print("Verified flashcard rating/schedule, 50% quiz, mistake retry 100%, tutor modes, exam mode, both timer saves, cached access and unrelated records.",flush=True)
+    # A new context simulates a second device. Mock database persists.
+    mobile=browser.new_context(viewport={"width":390,"height":844},color_scheme="light",is_mobile=True,has_touch=True)
+    mp,me=open_page(mobile);mp.evaluate("go(16)")
+    expect(mp.get_by_text('Continue last revision',exact=True)).to_be_visible()
+    assert mp.evaluate("window.__aiCalls.length")==0
+    mp.screenshot(path="/tmp/revision-mobile.png",full_page=True)
+    assert mp.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    mp.get_by_role('button',name='Continue last revision').click()
+    expect(mp.get_by_text('OOP organizes programs',exact=False).first).to_be_visible()
+    assert mp.evaluate("window.__aiCalls.length")==0
+    print("Verified second-context reload, mobile light theme, cached set, no horizontal overflow.",flush=True)
+    assert not errors, errors
+    assert not me, me
+    print("PASS: no uncaught browser errors.",flush=True)
+    browser.close()

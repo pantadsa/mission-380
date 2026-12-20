@@ -100,6 +100,7 @@ const wsNav = Object.entries({
     [4, 'Study Timer', 'timer'],
     [0, 'My Subjects', 'book'],
     [1, 'Tasks & Goals', 'tasks'],
+    [16, 'Revision Hub', 'layers'],
   ],
   Planning: [
     [12, 'Calendar', 'calendar'],
@@ -348,6 +349,7 @@ function workspaceNavigation() {
               wsIcon(n.icon) +
               '<span>' +
               wsEsc(n.label) +
+              (n.id === 16 ? '<small class="rh-new">NEW</small>' : '') +
               '</span></button>',
           )
           .join('');
@@ -2691,3 +2693,4 @@ function wsNotes() {
  </section>`
   );
 }
+
