@@ -94,3 +94,21 @@
   .rh-metric{padding:12px}
   .rh-panel{padding:13px}
 }
+
+
+/* Keep the generation status and actionable error together on every screen. */
+.rh [data-generation]{scroll-margin-top:85px}
+.rh-recovery{border-color:color-mix(in srgb,var(--primary) 45%,var(--border))}
+.rh-recovery-title{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rh-recovery-title h2{margin:0}
+.rh-ai-error{border:1px solid color-mix(in srgb,var(--error) 55%,var(--border));border-radius:10px;background:color-mix(in srgb,var(--error) 8%,var(--surface));padding:12px;overflow-wrap:anywhere}
+.rh-ai-error strong{font-size:13px;color:var(--error)}
+.rh-ai-error p{margin-top:5px;font-size:13px;line-height:1.55}
+.rh-ai-details[open]{display:grid;gap:10px}
+.rh-ai-details .rh-help{margin:10px 0}
+.rh-recovery .rh-actions>.rh-btn{min-height:44px}
+@media(max-width:760px){
+  .rh [data-generation]{scroll-margin-top:70px}
+  .rh-recovery>.rh-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+  .rh-recovery>.rh-actions>.rh-btn{width:100%}
+}
