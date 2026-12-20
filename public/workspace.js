@@ -1101,6 +1101,24 @@ setInterval(refreshNepalClock, 1000);
 document.addEventListener('visibilitychange', refreshNepalClock);
 
 function wsDashboard() {
+  // Compatibility with clients that still have the previous tracker.js renderer
+  // cached. An unknown route used to fall back to Dashboard, even after tab 16
+  // had been selected. Render the selected page after that renderer inserts
+  // the placeholder; never show Dashboard under the Revision Hub heading.
+  if (tab === 16) {
+    queueMicrotask(() => {
+      if (!ready || tab !== 16) return;
+      const view = document.getElementById('view');
+      if (!view) return;
+      if (window.RevisionHub) {
+        try { window.RevisionHub.mount(view); return; }
+        catch (err) { console.error('Revision Hub failed to mount', err); }
+      }
+      view.innerHTML = wsHead('Revision Hub', 'The revision module did not load. Refresh to update the workspace.') +
+        '<button class="action" type="button" onclick="location.reload()">Reload workspace</button>';
+    });
+    return wsHead('Revision Hub', 'Loading your revision workspace…');
+  }
   const t = wsTotals(),
     target = forestTarget() * 60,
     percent = wsPercent(t.daily, target),
@@ -2693,4 +2711,5 @@ function wsNotes() {
  </section>`
   );
 }
+
 

@@ -4,6 +4,7 @@ Run in this repository with Python Playwright + Chromium and a local web server
 serving public/ on 8740. No live credentials, provider calls or cloud writes.
 """
 import json, time, os
+from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 origin = "http://localhost:8740"
@@ -12,7 +13,7 @@ remote = {"owner":"fixture-user", "revision":0, "records":{"d:5-1-0":True,"x:fix
 fixture = """window.missionAccount = {displayName:'Test Student'};
 window.accountFetch=async(_,opts={})=>fetch('/test-progress',{method:opts.method||'GET',body:opts.body,headers:{'Content-Type':'application/json'}});
 window.watchTimer=async()=>{};
-const script=document.createElement('script');script.src='/tracker.js';
+const script=document.createElement('script');script.src='/tracker.js?v=stopwatch1';
 script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false};document.body.append(script);"""
 # Known answers are fixtures, never sent to real AI and never included in production.
 puter = """window.__aiCalls=[]; window.puter={
@@ -25,7 +26,7 @@ auth:{isSignedIn:()=>true,signIn:async()=>{},signOut:async()=>{}},ai:{chat:async
  p.includes('Evaluate this')?'Understanding: 80/100. Good explanation. Include examples.':'OOP organizes programs into classes and objects. Inheritance supports reuse.';
  return (async function*(){await new Promise(r=>setTimeout(r,40));yield {text:v.slice(0,Math.ceil(v.length/2))};await new Promise(r=>setTimeout(r,35));yield {text:v.slice(Math.ceil(v.length/2))};yield {type:'usage',finish_reason:'stop'}})();
 }}};"""
-def routes(page):
+def routes(page, stale_tracker=False):
     def route_progress(route):
         global remote
         req=route.request
@@ -40,11 +41,18 @@ def routes(page):
     page.route("**/test-progress",route_progress)
     page.route("https://**",lambda r:r.abort())
     page.add_init_script(puter)
+    if stale_tracker:
+        # Reproduce the exact symptom: new sidebar with a renderer that has
+        # no tab-16 branch, such as the URL cached before Revision Hub shipped.
+        tracker = Path("public/tracker.js").read_text()
+        old = " if(tab===16 && window.RevisionHub){window.RevisionHub.mount($('#view'));wsLiveUpdate();return}"
+        assert old in tracker
+        page.route("**/tracker.js*", lambda r:r.fulfill(content_type="application/javascript",body=tracker.replace(old,"")))
 
-def open_page(context):
+def open_page(context, stale_tracker=False):
     page=context.new_page();errors=[]
     page.on("pageerror",lambda err:errors.append(str(err)))
-    routes(page);page.goto(origin,wait_until="domcontentloaded")
+    routes(page, stale_tracker);page.goto(origin,wait_until="domcontentloaded")
     page.wait_for_function("typeof ready!=='undefined' && ready")
     return page,errors
 
@@ -141,4 +149,22 @@ with sync_playwright() as p:
     assert not errors, errors
     assert not me, me
     print("PASS: no uncaught browser errors.",flush=True)
+    # Regression: stale tracker route fallback must mount the correct hub
+    # every time, and still allow switching safely back to Dashboard.
+    old_context=browser.new_context(viewport={"width":1440,"height":900},color_scheme="dark")
+    old,oe=open_page(old_context,stale_tracker=True)
+    hub=old.locator('#workspace-nav button',has_text='Revision Hub')
+    hub.click()
+    expect(old.locator('#revision-hub h1')).to_have_text('Revision Hub')
+    expect(old.locator('#ws-page-label')).to_have_text('Revision Hub')
+    expect(old.locator('#dashboard-nepal-time')).to_have_count(0)
+    old.evaluate("render()")
+    expect(old.locator('#revision-hub h1')).to_have_text('Revision Hub')
+    old.locator('#workspace-nav button',has_text='Dashboard').click()
+    expect(old.locator('#dashboard-nepal-time')).to_be_visible()
+    hub.click()
+    expect(old.locator('#revision-hub h1')).to_have_text('Revision Hub')
+    assert not oe, oe
+    print("PASS: cached old tracker + new sidebar opens Revision Hub on repeated navigation and rerender, never Dashboard.",flush=True)
     browser.close()
+
