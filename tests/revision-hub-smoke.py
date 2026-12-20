@@ -146,6 +146,50 @@ with sync_playwright() as p:
     expect(mp.get_by_text('OOP organizes programs',exact=False).first).to_be_visible()
     assert mp.evaluate("window.__aiCalls.length")==0
     print("Verified second-context reload, mobile light theme, cached set, no horizontal overflow.",flush=True)
+    # A mobile browser can zoom out to accommodate overflowing content, making
+    # scrollWidth <= innerWidth falsely pass. Compare to the actual viewport
+    # configured by the browser and check individual content rectangles.
+    def check_phone(p,width,area=""):
+        dimensions=p.evaluate("""() => {
+            const rect=(s)=>{const r=document.querySelector(s).getBoundingClientRect();return {left:r.left,right:r.right,width:r.width}};
+            return {inner:innerWidth,client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
+              scale:visualViewport?.scale, hub:rect('#revision-hub'), topbar:rect('.ws-topbar'),
+              tabs:[...document.querySelectorAll('.rh-tabs button')].map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,height:r.height}})};
+        }""")
+        assert abs(dimensions['inner']-width)<=1, (width,area,dimensions)
+        assert dimensions['scroll']<=width+1, (width,area,dimensions)
+        assert abs(dimensions['scale']-1)<.03, (width,area,dimensions)
+        assert dimensions['hub']['left']>=0 and dimensions['hub']['right']<=width+1, (width,area,dimensions)
+        assert dimensions['topbar']['width']>=width-1, (width,area,dimensions)
+        assert len(dimensions['tabs'])==6
+        assert all(x['left']>=0 and x['right']<=width+1 for x in dimensions['tabs']), (width,area,dimensions)
+        if width<=760:assert all(x['height']>=44 for x in dimensions['tabs'])
+    mp.get_by_role('button',name='Overview',exact=True).click()
+    for width in [320,360,390,412,430,540,768]:
+        mp.set_viewport_size({"width":width,"height":900})
+        check_phone(mp,width,"overview light")
+    mp.set_viewport_size({"width":390,"height":844})
+    mp.emulate_media(color_scheme="dark")
+    mp.screenshot(path="/tmp/revision-mobile-dark.png",full_page=True)
+    for name in ['My revisions','Mistake notebook','Exam mode','Brain dump','Teach AI','Overview']:
+        mp.get_by_role('button',name=name,exact=True).first.click()
+        check_phone(mp,390,name+" dark")
+    mp.get_by_role('button',name='Start revision',exact=True).click()
+    check_phone(mp,390,"wizard")
+    mp.locator('#revision-hub [data-action=subject][data-id="5"]').click()
+    check_phone(mp,390,"chapter")
+    mp.locator('#revision-hub [data-action=chapter][data-id="1"]').click()
+    check_phone(mp,390,"topics")
+    mp.get_by_role('button',name='My revisions',exact=True).click()
+    mp.get_by_role('button',name='Open',exact=True).first.click()
+    check_phone(mp,390,"cached material")
+    mp.get_by_role('button',name='Study flashcards (2)').click()
+    check_phone(mp,390,"flashcards")
+    mp.get_by_role('button',name='My revisions',exact=True).click()
+    mp.get_by_role('button',name='Open',exact=True).first.click()
+    mp.get_by_role('button',name='Test yourself (2)').click()
+    check_phone(mp,390,"quiz")
+    print("PASS: mobile 320–768px, real viewport width and scale, all six tabs visible, no page zoom or clipping; dark/light and wizard, material, flashcard, quiz layouts.",flush=True)
     assert not errors, errors
     assert not me, me
     print("PASS: no uncaught browser errors.",flush=True)
@@ -167,4 +211,5 @@ with sync_playwright() as p:
     assert not oe, oe
     print("PASS: cached old tracker + new sidebar opens Revision Hub on repeated navigation and rerender, never Dashboard.",flush=True)
     browser.close()
+
 
