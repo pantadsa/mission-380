@@ -24,11 +24,16 @@ tracker.id='tracker';button.setAttribute('onclick','focusFullscreen()');tracker.
 const nodes={tracker};for(const id of ['forestDigits','forestStart','forestLive','forestRing','forestCurrent','forestSubject','forestMinutes','forestFinish','forestGoal','forestNotes']) {const x=new Elem();x.id=id;nodes[id]=x;tracker.append(x)}
 const doc={body,activeElement:button,fullscreenElement:null,hidden:false,events:{},createElement:t=>new Elem(t),createDocumentFragment:()=>new Elem('fragment'),getElementById(id){return nodes[id]??body.children.find(e=>e.id===id)??null},addEventListener(n,cb){(this.events[n]??=[]).push(cb)},fire(n,e={}){for(const cb of this.events[n]||[])cb(e)},exitFullscreen(){this.fullscreenElement=null;this.fire('fullscreenchange');return Promise.resolve()}};
 let now=1000000000000,timeoutID=0, timers=new Map(),saved=0,rendered=0;
-const store={};const ctx=vm.createContext({document:doc,Date:class extends Date{constructor(...a){super(...a.length?a:[now])}static now(){return now}},crypto:{randomUUID:()=> 's1'},localStorage:{setItem(k,v){store[k]=v},getItem(k){return store[k]??null},removeItem(k){delete store[k]}},matchMedia:()=>({matches:false}),setTimeout:(f,ms)=>{timers.set(++timeoutID,{f,at:now+ms});return timeoutID},clearTimeout:i=>timers.delete(i),alert(){},confirm:()=>true,console});ctx.window=ctx;
+const store={};const ctx=vm.createContext({document:doc,structuredClone,Date:class extends Date{constructor(...a){super(...a.length?a:[now])}static now(){return now}},crypto:{randomUUID:()=> 's1'},localStorage:{setItem(k,v){store[k]=v},getItem(k){return store[k]??null},removeItem(k){delete store[k]}},matchMedia:()=>({matches:false}),setTimeout:(f,ms)=>{timers.set(++timeoutID,{f,at:now+ms});return timeoutID},clearTimeout:i=>timers.delete(i),alert(){},confirm:()=>true,console});ctx.window=ctx;
 const src=fs.readFileSync('public/tracker.js','utf8');
-vm.runInContext("let ready=true,owner='test',state={extras:{}},names=['Calculus II','DBMS','Operating Systems','Computer Graphics','Digital Logic','Java'];function extras(){return state.extras}function today(){return '2026-12-19'}function save(){globalThis.saved=(globalThis.saved||0)+1}function render(){globalThis.rendered=(globalThis.rendered||0)+1}function go(i){globalThis.pageIndex=i}function studySubjectName(i){return names[i]||extras()['custom-subject-'+i]?.name||'Study session'}function studyBreakMinutes(kind){return kind==='long'?15:5}function studyDefaultMinutes(){return 25}function wsClockTime(s,forceHours=false){s=Math.max(0,Math.ceil(s));const p=n=>String(n).padStart(2,'0');return s>=3600||forceHours?p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60):p(Math.floor(s/60))+':'+p(s%60)}",ctx);
-const keep=['let forestRun=','function forestSessions(','function forestSeconds(','function forestTime(','function forestElapsed(','function forestToggle(','function forestFinish(','function forestUpdate(','let forestBreak=','function forestEdit(','function forestAdd(','function forestBreakRemaining(','function forestStartBreak(','function forestEndBreak(','function forestReset(','let forestGoal=','function forestPersist(','function forestRestore(','function focusFullscreen('];
-vm.runInContext(src.split('\n').filter(l=>keep.some(k=>l.startsWith(k))).join('\n'),ctx);
+vm.runInContext("let ready=true,owner='test',state={extras:{}},records={},pending={},names=['Calculus II','DBMS','Operating Systems','Computer Graphics','Digital Logic','Java'];function extras(){return state.extras}function today(){return '2026-12-19'}function save(){globalThis.saved=Object.values(extras()).filter(Boolean).length}function checkpointTimer(){localStorage.setItem('m380.timer.pending.'+owner,JSON.stringify({timer:pending.liveTimer}))}function render(){globalThis.rendered=(globalThis.rendered||0)+1}function go(i){globalThis.pageIndex=i}function studySubjectName(i){return names[i]||extras()['custom-subject-'+i]?.name||'Study session'}function studyBreakMinutes(kind){return kind==='long'?15:5}function studyDefaultMinutes(){return 25}function wsClockTime(s,forceHours=false){s=Math.max(0,Math.ceil(s));const p=n=>String(n).padStart(2,'0');return s>=3600||forceHours?p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60):p(Math.floor(s/60))+':'+p(s%60)}",ctx);
+// Load the actual multi-line tracker implementation; persistence networking is
+// mocked here (workspace.test.cjs covers conditional cloud writes).
+vm.runInContext([
+ src.slice(src.indexOf('const forestActivities='),src.indexOf("let timerStamp=")),
+ src.slice(src.indexOf('let forestBreak=null;'),src.indexOf('function forestStudyStreak(')),
+ src.split('\n').find(l=>l.startsWith('function focusFullscreen('))
+].join('\n'),ctx);
 vm.runInContext(fs.readFileSync('public/flip-clock.js','utf8'),ctx);
 const evalc=s=>vm.runInContext(s,ctx);
 const tick=(ms)=>{now+=ms;for(const [id,t] of [...timers])if(t.at<=now){timers.delete(id);t.f()}evalc('forestUpdate();missionFlipClock.refresh()')};
@@ -50,7 +55,7 @@ click('break5');assert.equal(status(),'Break');assert.equal(time(),'05:00');cons
 click('toggle');tick(1500*1000);assert.equal(status(),'Session completed');assert.equal(time(),'00:00');assert.equal(find('recorded').textContent,'25m 0s recorded');assert.equal(find('recorded').hidden,false);assert.equal(find('goal').hidden,true);assert.equal(find('dashboard').hidden,false);assert.equal(find('break-options').hidden,true);assert.equal(find('subject').textContent,'Computer Graphics');assert.equal(evalc('forestSessions().length'),1);assert.equal(evalc('forestSessions()[0].seconds'),1500);assert.equal(ctx.saved,1);tick(1500);assert.equal(ctx.saved,1);
 assert.equal(root().hidden,false);assert.equal(find('toggle').dataset.label,'New session');click('dashboard');assert.equal(ctx.pageIndex,3);assert(root().hidden&&!tracker.inert);
 evalc('forestReset();forestEdit(90);focusFullscreen()');assert.equal(time(),'01:30:00');assert(find('digits').classList.contains('with-hours'));click('toggle');tick(2000);assert.equal(time(),'01:29:58');
-const persisted=JSON.parse(store['m380.focus.test']);assert.equal(persisted.run.limit,5400);assert.equal(persisted.run.id,'s1');
+const persisted=JSON.parse(store['m380.timer.pending.test']).timer;assert.equal(persisted.run.limit,5400);assert.equal(persisted.run.id,'s1');
 doc.fire('keydown',{key:'Escape',preventDefault(){},stopPropagation(){}});assert(root().hidden&&!tracker.inert);
 assert.equal(evalc('forestRun.id'),'s1');
 assert.equal(find('wordmark').textContent,'MISSION STUDY');
@@ -64,4 +69,12 @@ click('exit');
 evalc("extras()['session-s1']=null;forestRun.id='s3';focusFullscreen()");
 doc.fullscreenElement=root();doc.fire('fullscreenchange');
 tick(1234);click('finish');assert.equal(status(),'Session completed');assert.equal(find('recorded').textContent,'1s recorded');click('dashboard');assert.equal(ctx.pageIndex,3);assert(root().hidden&&!tracker.inert);
+// Open-ended mode retains the exact duration and displays it when saved.
+evalc("forestSetMode('stopwatch');focusFullscreen()");
+assert.equal(time(),'00:00:00');assert.equal(find('mode').textContent,'STOPWATCH');
+click('toggle');evalc("forestRun.id='s4'");tick(7204000);assert.equal(time(),'02:00:04');assert.equal(status(),'Focusing');
+click('toggle');tick(5000);assert.equal(time(),'02:00:04');click('toggle');tick(2000);
+click('finish');assert.equal(status(),'Session completed');assert.equal(time(),'02:00:06');assert.equal(evalc("extras()['session-s4'].seconds"),7206);
+assert.equal(evalc("extras()['session-s4'].mode"),'stopwatch');click('dashboard');assert(root().hidden);
+console.log('PASS fullscreen stopwatch: count-up, over preset duration, pause, resume, exact saved seconds and completed display.');
 console.log('PASS actual tracker functions + fullscreen view: Ready, Focusing, Paused, Break, completion with exact duration, flips, 6-digit clock, idle controls, Escape, timestamp countdown, local persistence, single saved record, new session, and native/fallback dashboard return (mock DOM / storage).');

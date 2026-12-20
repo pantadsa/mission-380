@@ -2,7 +2,6 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const pad = (n) => String(n).padStart(2, '0');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const icons = {
     play:'<path d="m9 5 12 7-12 7V5Z" fill="currentColor" stroke="none"/>',
@@ -68,7 +67,7 @@
         }
         fragment.append(group);
       }
-      clock.classList.toggle('with-hours', value.length === 8);
+      clock.classList.toggle('with-hours', value.split(':').length === 3);
       clock.replaceChildren(fragment);
     } else {
       const digits = value.replaceAll(':', '');
@@ -124,11 +123,9 @@
     if (!active || !ready) return;
     const run = forestRun, br = forestBreak;
     const complete = !run && !br && !!forestSummary;
-    const duration = br ? br.total : run?.limit ?? forestMinutes * 60;
-    const left = complete ? 0 : Math.max(0, Math.ceil(br ? forestBreakRemaining() : duration - forestElapsed()));
-    const value = duration >= 3600
-      ? pad(Math.floor(left / 3600)) + ':' + pad(Math.floor(left / 60) % 60) + ':' + pad(left % 60)
-      : pad(Math.floor(left / 60)) + ':' + pad(left % 60);
+    const c = forestClock();
+    const value = wsClockTime(c.seconds, c.forceHours);
+    text(root.querySelector('.m380-flip-mode'), c.mode === 'stopwatch' ? 'STOPWATCH' : 'FOCUS MODE');
     renderTime(value);
     const subjectIndex = run?.subject ?? (complete ? forestSummary.subject : forestSubject);
     text(subject, studySubjectName(subjectIndex));

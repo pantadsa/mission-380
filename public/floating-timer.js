@@ -114,17 +114,18 @@
     window.missionFlipClock?.refresh();
     wsLiveUpdate();
     const run = forestRun, br = forestBreak, completed = !run && !br && !!forestSummary;
-    const total = br ? br.total : run?.limit ?? forestMinutes * 60;
-    const left = completed ? 0 : Math.max(0, Math.ceil(br ? forestBreakRemaining() : total - forestElapsed()));
+    const c = forestClock();
     const subject = studySubjectName(run?.subject ?? (completed ? forestSummary.subject : forestSubject));
     const state = br ? (br.started ? 'Break' : 'Break paused') : run ? (run.started ? 'Focusing' : 'Paused') : completed ? 'Completed' : 'Ready';
     const ui = session.ui;
     ui.root.dataset.state = completed ? 'completed' : state.includes('paused') || state === 'Paused' ? 'paused' : 'ready';
-    setText(ui.status, state);
-    setText(ui.time, wsClockTime(left, total >= 3600));
-    ui.time.classList.toggle('long', total >= 3600);
-    setText(ui.subject, subject);
-    ui.bar.style.width = Math.min(100, Math.max(0, completed ? 100 : 100 * (1 - left / total))) + '%';
+    setText(ui.status, c.stopwatch && state === 'Focusing' ? 'Stopwatch' : state);
+    setText(ui.time, wsClockTime(c.seconds, c.forceHours));
+    ui.time.setAttribute('aria-label', c.label);
+    ui.time.classList.toggle('long', c.forceHours);
+    setText(ui.subject, c.stopwatch ? subject + ' · Stopwatch' : subject);
+    ui.bar.style.width = (100 * c.fraction) + '%';
+    ui.bar.parentElement?.toggleAttribute('hidden', c.stopwatch && !completed);
     setText(ui.toggle, br ? (br.started ? 'Pause break' : 'Resume break') : run?.started ? 'Pause' : run ? 'Resume' : completed ? 'New session' : 'Start');
     setText(ui.finish, br ? 'End break' : 'Finish & save');
     ui.finish.disabled = !br && (!run || forestElapsed() < 1);
@@ -138,7 +139,7 @@
       session.alerted.add(prior.id);
       alertCompleted(session, subject);
     }
-    session.running = run?.started && !br ? {id: run.id, limit: run.limit, deadline: run.started + (run.limit - run.elapsed) * 1000} : null;
+    session.running = run?.started && !br && run.mode !== 'stopwatch' ? {id: run.id, limit: run.limit, deadline: run.started + (run.limit - run.elapsed) * 1000} : null;
     updateAlertButtons(session);
   }
   function mount(session) {

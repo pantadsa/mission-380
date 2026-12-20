@@ -17,7 +17,7 @@ class E{
  append(...els){this.children.push(...els)}
  remove(){}
 }
-const ids=['gate','tracker','view','workspace-nav','ws-page-label','ws-profile-name','ws-avatar','ws-mobile-nav','ws-menu','ws-command-results','ws-command-search','sync','warn','account','taskModal','hubModal','forestModal','forestDigits','forestStart','forestLive','forestRing','forestCurrent','forestSubject','forestMinutes','forestFinish','forestGoal','forestNotes','ws-live-status','ws-live-time','ws-settings-notice','ws-subject-error','ws-goal-error','hoursError'];
+const ids=['gate','tracker','view','workspace-nav','ws-page-label','ws-profile-name','ws-avatar','ws-mobile-nav','ws-menu','ws-command-results','ws-command-search','sync','warn','account','taskModal','hubModal','forestModal','forestDigits','forestStart','forestLive','forestRing','forestCurrent','forestSubject','forestMinutes','forestFinish','forestModeCountdown','forestModeStopwatch','forestClockLabel','forestDurationSetup','forestGoal','forestNotes','ws-live-status','ws-live-time','ws-settings-notice','ws-subject-error','ws-goal-error','hoursError'];
 const els=Object.fromEntries(ids.map(id=>[id,new E('div',id)]));els.account.textContent='test@example.invalid';
 const doc={body:new E('body'),documentElement:new E('html'),activeElement:null,hidden:false,title:'',events:{},getElementById:id=>els[id]||null,querySelector(s){if(s.startsWith('#'))return els[s.slice(1)]||null;return null},querySelectorAll:s=>[],addEventListener(n,cb){(this.events[n]??=[]).push(cb)},createElement:t=>new E(t),createDocumentFragment:()=>new E('fragment')};
 let now=Date.parse('2026-12-19T10:00:00+05:45'),revision=1,writes=0,remote={};
@@ -186,4 +186,47 @@ vm.runInContext(fs.readFileSync('public/tracker.js','utf8'),ctx,{filename:'track
  ctx.documentPictureInPicture={requestWindow:async()=>{throw Error('blocked')}};
  await run('missionFloatingTimer.open()');assert.match(els.feedback.textContent,/Could not open/);
  console.log('PASS floating timer API mock: unsupported browser, single window, start, pause, resume, breaks, cross-page countdown, exact completion, one notification/chime, sync once, cancelled reset, return, close without stopping, rejected API.');
+ // Stopwatch uses the SAME records and timer checkpoints, with no auto-finish.
+ const beforeTotal=run('wsTotals().total'),beforeCount=run('forestSessions().length');
+ run("go(4);forestEdit(1);forestSetMode('stopwatch');forestSubject=3;forestActivity='Making Notes';forestGoal='OOP notes';forestNotes='Inheritance'");
+ assert.match(els.view.innerHTML,/id="forestModeStopwatch" aria-pressed="true"/);
+ assert.match(els.view.innerHTML,/id="forestDurationSetup" hidden/);
+ assert.equal(els.forestClockLabel.textContent,'ELAPSED TIME');
+ assert.equal(els.forestDigits.textContent,'00:00:00');
+ ctx.documentPictureInPicture={async requestWindow(){return pip=openPiP()}};
+ await run('missionFloatingTimer.open()');
+ assert.equal(el('time').textContent,'00:00:00');
+ await pip.click('toggle');
+ const stopwatchId=run('forestRun.id');
+ assert.equal(run('forestRun.mode'),'stopwatch');
+ assert.equal(els.forestModeCountdown.disabled,true);
+ run("forestSetMode('countdown');forestEdit(1);forestAdd(5)");
+ assert.equal(run('forestTimerMode()'),'stopwatch');
+ now+=125000;pip.tick();assert.equal(run('forestRun.id'),stopwatchId);assert.equal(el('time').textContent,'00:02:05');
+ assert.equal(els.forestDigits.textContent,'00:02:05');
+ await pip.click('toggle');now+=40000;pip.tick();assert.equal(el('time').textContent,'00:02:05');
+ for(let i=0;i<25&&run('busy');i++)await wait();
+ assert.equal(remote.liveTimer.run.mode,'stopwatch');assert.equal(remote.liveTimer.run.elapsed,125);assert.equal(remote.liveTimer.run.started,0);
+ // Simulate reopening the app with the saved cloud timer.
+ run("forestRun=null;forestMode='countdown';forestRestoredOwner=null;appliedTimer=null;forestRestore();forestUpdate()");pip.tick();
+ assert.equal(run('forestRun.id'),stopwatchId);assert.equal(run('forestTimerMode()'),'stopwatch');assert.equal(el('time').textContent,'00:02:05');
+ await pip.click('toggle');now+=15000;pip.tick();run('forestStartBreak(1)');pip.tick();
+ now+=30000;pip.tick();assert.equal(el('time').textContent,'00:30');assert.equal(run('forestElapsed()'),140);
+ await pip.click('finish');assert.equal(el('time').textContent,'00:02:20');
+ await pip.click('toggle');run('go(3)');doc.hidden=true;
+ now+=3665000;pip.tick();assert.equal(el('time').textContent,'01:03:25');
+ assert.equal(els['ws-live-time'].textContent,'01:03:25');
+ assert.equal(run('forestSessions().length'),beforeCount);assert.equal(run('forestRun.id'),stopwatchId);
+ await pip.click('finish');assert.equal(el('status').textContent,'Completed');assert.equal(el('time').textContent,'01:03:25');
+ assert.equal(notifications,1,'manual stopwatch finish must not trigger countdown alert');
+ assert.equal(run('forestSessions().length'),beforeCount+1);assert.equal(run('wsTotals().total'),beforeTotal+3805);
+ for(let i=0;i<25&&run('busy');i++)await wait();
+ const stopwatchRecord=remote['x:session-'+stopwatchId];
+ assert.equal(stopwatchRecord.seconds,3805);assert.equal(stopwatchRecord.mode,'stopwatch');assert.equal(stopwatchRecord.breakSeconds,30);assert.equal(stopwatchRecord.subject,3);assert.equal(stopwatchRecord.type,'Making Notes');assert.equal(stopwatchRecord.notes,'OOP notes · Inheritance');
+ assert.equal(remote.liveTimer.run,null);assert.equal(remote.liveTimer.finished,stopwatchId);
+ pip.tick();run('forestFinish()');assert.equal(run('forestSessions().length'),beforeCount+1);
+ doc.hidden=false;pip.close();run("hoursDate=null;hoursFilter='all';wsHistoryQuery='';go(10)");assert.match(els.view.innerHTML,/Making Notes · Stopwatch · Completed/);
+ run("go(4);forestSetMode('countdown')");assert.equal(els.forestDigits.textContent,'01:00');assert.equal(els.forestDurationSetup.hidden,false);
+ run('forestToggle()');now+=61000;run('forestUpdate()');assert.equal(run('forestRun'),null);assert.equal(run('forestSummary.seconds'),60);
+ console.log('PASS Stopwatch: selectable mode, duration hidden, no auto-finish, pause/break exclusion, cloud restore, cross-tab count-up, hours, exact save, history/totals, countdown unchanged.');
 })().catch(e=>{console.error(e);process.exitCode=1});

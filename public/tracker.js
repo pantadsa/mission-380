@@ -361,15 +361,102 @@ function completedOn(d){return (state.tasks[d]||[]).filter(t=>t[1]).length}
 function activitySummary(){const dates=Object.keys(state.tasks).filter(d=>completedOn(d)>0).sort(),week=Array.from({length:7},(_,i)=>offset(today(),i-6)),total=dates.reduce((n,d)=>n+completedOn(d),0);let streak=0,d=completedOn(today())?today():offset(today(),-1);while(completedOn(d)>0){streak++;d=offset(d,-1)}return {dates,week,total,streak,weekly:week.reduce((n,d)=>n+completedOn(d),0),topics:count(keys.flat(2))}}
 const forestActivities=['Studying','Making Notes','Assignment','Lab Report','Revision'];
 let forestActivity='Studying';
-let forestRun=null,forestSubject=0,forestMinutes=25;
+let forestRun=null,forestSubject=0,forestMinutes=25,forestMode='countdown';
+// Keep a finite compatibility limit for stopwatch sessions so older open tabs
+// can restore them without prematurely completing them.
+const FOREST_STOPWATCH_LIMIT=Number.MAX_SAFE_INTEGER;
+function forestTimerMode(){return forestRun ? (forestRun.mode==='stopwatch'?'stopwatch':'countdown') : forestMode}
+function forestSetMode(mode){
+ if(!ready||!['countdown','stopwatch'].includes(mode))return
+ forestRestore()
+ if(forestRun||forestBreak||forestMode===mode)return
+ forestMode=mode
+ forestSummary=null
+ render()
+ document.getElementById(mode==='stopwatch'?'forestModeStopwatch':'forestModeCountdown')?.focus()
+}
+function forestClock(){
+ const run=forestRun,br=forestBreak,complete=!run&&!br&&!!forestSummary,mode=forestTimerMode(),stopwatch=!br&&mode==='stopwatch'
+ const elapsed=forestElapsed(),total=br?br.total:stopwatch?0:run?.limit??forestMinutes*60
+ const seconds=br?Math.ceil(forestBreakRemaining()):stopwatch?Math.floor(complete?forestSummary.seconds:elapsed):complete?0:Math.max(0,Math.ceil(total-elapsed))
+ const fraction=complete?1:stopwatch?0:Math.max(0,Math.min(1,1-seconds/total))
+ return {mode,stopwatch,complete,elapsed,total,seconds,fraction,forceHours:stopwatch||total>=3600,label:br?'Break remaining':stopwatch?'Elapsed time':'Time remaining'}
+}
 function forestSessions(){return Object.entries(extras()).filter(([k,v])=>k.startsWith('session-')&&v&&Number.isFinite(v.seconds)).map(([k,v])=>v)}
 function forestSeconds(d,subject){return forestSessions().filter(s=>s.date===d&&(subject==null||s.subject===subject)).reduce((a,s)=>a+s.seconds,0)}
 function forestTime(s){return s>0&&s<60?Math.floor(s)+'s':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'}
 function forestTarget(){return Number(extras().studyTarget)||180}
-function forestElapsed(){return forestRun?Math.min(forestRun.limit,forestRun.elapsed+(forestRun.started?Math.max(0,Date.now()-forestRun.started)/1000:0)):0}
-function forestToggle(){if(!ready)return;forestRestore();forestSummary=null;document.getElementById('forestSummary')?.remove();if(forestBreak){if(forestBreak.started){forestBreak.left=forestBreakRemaining();forestBreak.started=0}else forestBreak.started=Date.now();forestPersist();forestUpdate();return;}if(!forestRun){forestRun={id:crypto.randomUUID(),subject:forestSubject,activity:forestActivity,limit:forestMinutes*60,elapsed:0,started:Date.now(),date:today(),start:new Date().toISOString(),goal:forestGoal,notes:forestNotes,topic:forestTopic,breakSeconds:0}}else if(forestRun.started){forestRun.elapsed=forestElapsed();forestRun.started=0}else forestRun.started=Date.now();forestPersist();forestUpdate()}
-function forestFinish(){if(forestBreak){forestEndBreak();return}if(!forestRun||!ready)return;const s=Math.floor(forestElapsed()),r=forestRun;if(!s)return;forestRun=null;if(s>0&&!extras()['session-'+r.id]){const end=r.started?Math.min(Date.now(),r.started+Math.max(0,r.limit-r.elapsed)*1000):Date.now();const record={date:r.date,subject:r.subject,seconds:s,start:r.start,finished:new Date(end).toISOString(),type:forestActivities.includes(r.activity)?r.activity:'Focus',topic:r.topic||'',breakSeconds:r.breakSeconds,goal:r.goal||'',notes:[r.goal,r.notes].filter(Boolean).join(' · ')};extras()['session-'+r.id]=record;forestSummary=record}forestPersist(r.id);if(typeof tab==='undefined'||![1,11,15].includes(tab))render();else{wsLiveUpdate();feedback('Session finished · '+wsDuration(s))}}
-function forestUpdate(){if(!ready)return;forestRestore();const controls=document.getElementById('break-controls');if(controls)controls.classList.toggle('resting',!!forestBreak);if(forestBreak){const left=forestBreakRemaining();if(left<=0){forestEndBreak();return}const p=n=>String(n).padStart(2,'0'),t=document.getElementById('forestDigits'),btn=document.getElementById('forestStart'),st=document.getElementById('forestLive'),ring=document.getElementById('forestRing');if(t){t.classList.toggle('long',forestBreak.total>=3600);t.textContent=wsClockTime(left,forestBreak.total>=3600)};if(btn)btn.textContent=forestBreak.started?'Pause break':'Resume break';if(st)st.textContent='Break · study time paused';if(ring)ring.style.setProperty('--angle',360*(1-left/forestBreak.total)+'deg');const finish=document.getElementById('forestFinish');if(finish){finish.disabled=true;finish.textContent='Finish & save'}for(const id of ['forestSubject','forestActivity','forestTopic','forestGoal','forestNotes']){const el=document.getElementById(id);if(el)el.disabled=!!forestRun}return}const e=forestElapsed();if(forestRun&&e>=forestRun.limit&&ready){forestFinish();return}const limit=forestRun?.limit||forestMinutes*60,complete=!forestRun&&!!forestSummary,left=complete?0:Math.max(0,Math.ceil(limit-e));const t=document.getElementById('forestDigits');if(t){t.classList.toggle('long',limit>=3600);t.textContent=wsClockTime(left,limit>=3600)};const ring=document.getElementById('forestRing');if(ring)ring.style.setProperty('--angle',(complete?360:360*e/limit)+'deg');const btn=document.getElementById('forestStart');if(btn)btn.textContent=forestRun?.started?'Pause':forestRun?'Resume':'Start session';const live=document.getElementById('forestLive');if(live)live.textContent=forestRun?(forestRun.started?'Focusing':'Paused')+' · '+forestTime(Math.floor(e)):forestSummary?'Completed':'Ready to study';const select=document.getElementById('forestSubject');if(select)select.disabled=!!forestRun;const duration=document.getElementById('forestMinutes');if(duration)duration.disabled=false;const subject=document.getElementById('forestCurrent');if(subject)subject.textContent=studySubjectName(forestRun?.subject??forestSubject);const finish=document.getElementById('forestFinish');if(finish){finish.disabled=!forestRun||e<1;finish.textContent='Finish & save';}for(const id of ['forestActivity','forestTopic','forestGoal','forestNotes']){const el=document.getElementById(id);if(el)el.disabled=!!forestRun}}
+function forestElapsed(){
+ if(!forestRun)return 0
+ const elapsed=forestRun.elapsed+(forestRun.started?Math.max(0,Date.now()-forestRun.started)/1000:0)
+ return forestRun.mode==='stopwatch'?elapsed:Math.min(forestRun.limit,elapsed)
+}
+function forestToggle(){
+ if(!ready)return
+ forestRestore()
+ forestSummary=null
+ document.getElementById('forestSummary')?.remove()
+ if(forestBreak){
+  if(forestBreak.started){forestBreak.left=forestBreakRemaining();forestBreak.started=0}
+  else forestBreak.started=Date.now()
+  forestPersist();forestUpdate();return
+ }
+ if(!forestRun){
+  forestRun={id:crypto.randomUUID(),subject:forestSubject,activity:forestActivity,mode:forestMode,
+   limit:forestMode==='stopwatch'?FOREST_STOPWATCH_LIMIT:forestMinutes*60,countdownMinutes:forestMinutes,
+   elapsed:0,started:Date.now(),date:today(),start:new Date().toISOString(),goal:forestGoal,notes:forestNotes,topic:forestTopic,breakSeconds:0}
+ }else if(forestRun.started){forestRun.elapsed=forestElapsed();forestRun.started=0}
+ else forestRun.started=Date.now()
+ forestPersist();forestUpdate()
+}
+function forestFinish(){
+ if(forestBreak){forestEndBreak();return}
+ if(!forestRun||!ready)return
+ const s=Math.floor(forestElapsed()),r=forestRun
+ if(!s)return
+ forestRun=null
+ forestMode=r.mode==='stopwatch'?'stopwatch':'countdown'
+ if(s>0&&!extras()['session-'+r.id]){
+  const end=r.mode==='stopwatch'?Date.now():r.started?Math.min(Date.now(),r.started+Math.max(0,r.limit-r.elapsed)*1000):Date.now()
+  const record={date:r.date,subject:r.subject,seconds:s,start:r.start,finished:new Date(end).toISOString(),type:forestActivities.includes(r.activity)?r.activity:'Focus',mode:forestMode,topic:r.topic||'',breakSeconds:r.breakSeconds,goal:r.goal||'',notes:[r.goal,r.notes].filter(Boolean).join(' · ')}
+  extras()['session-'+r.id]=record;forestSummary=record
+ }
+ forestPersist(r.id)
+ if(typeof tab==='undefined'||![1,11,15].includes(tab))render()
+ else{wsLiveUpdate();feedback('Session finished · '+wsDuration(s))}
+}
+function forestUpdate(){
+ if(!ready)return
+ forestRestore()
+ const controls=document.getElementById('break-controls')
+ if(controls)controls.classList.toggle('resting',!!forestBreak)
+ if(forestBreak&&forestBreakRemaining()<=0){forestEndBreak();return}
+ if(!forestBreak&&forestRun&&forestRun.mode!=='stopwatch'&&forestElapsed()>=forestRun.limit){forestFinish();return}
+ const c=forestClock(),run=forestRun,br=forestBreak
+ const t=document.getElementById('forestDigits'),label=document.getElementById('forestClockLabel')
+ if(t){t.classList.toggle('long',c.forceHours);t.textContent=wsClockTime(c.seconds,c.forceHours);t.setAttribute('aria-label',c.label)}
+ if(label)label.textContent=c.label.toUpperCase()
+ const ring=document.getElementById('forestRing')
+ if(ring)ring.style.setProperty('--angle',360*c.fraction+'deg')
+ const btn=document.getElementById('forestStart')
+ if(btn)btn.textContent=br?(br.started?'Pause break':'Resume break'):run?.started?'Pause':run?'Resume':'Start session'
+ const live=document.getElementById('forestLive')
+ if(live)live.textContent=br?'Break · study time paused':run?(run.started?'Focusing':'Paused')+' · '+forestTime(Math.floor(c.elapsed)):forestSummary?'Completed':'Ready to study'
+ const subject=document.getElementById('forestCurrent')
+ if(subject)subject.textContent=studySubjectName(run?.subject??(c.complete?forestSummary.subject:forestSubject))
+ const finish=document.getElementById('forestFinish')
+ if(finish){finish.disabled=!!br||!run||c.elapsed<1;finish.textContent='Finish & save'}
+ for(const id of ['forestSubject','forestActivity','forestTopic','forestGoal','forestNotes']){
+  const el=document.getElementById(id);if(el)el.disabled=!!run
+ }
+ for(const [id,mode] of [['forestModeCountdown','countdown'],['forestModeStopwatch','stopwatch']]){
+  const el=document.getElementById(id);if(el){el.disabled=!!(run||br);el.setAttribute('aria-pressed',String(c.mode===mode))}
+ }
+ const duration=document.getElementById('forestDurationSetup')
+ if(duration)duration.hidden=c.mode==='stopwatch'
+ const durationInput=document.getElementById('forestMinutes')
+ if(durationInput)durationInput.disabled=c.mode==='stopwatch'
+}
 let timerStamp='';
 function updateClocks(){
  if(!ready)return;
@@ -401,8 +488,8 @@ function hoursSaveGoals(f){for(const [k,v] of new FormData(f))extras()[k]=k==='s
 function hoursReport(n){const d=today(),start=n===7?hoursWeek(d):hoursMonth(d),quote=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"',rows=[['Subject','Date','Start (Nepal)','End (Nepal)','Active minutes','Type','Notes','Topic','Break seconds'],...hoursRange(start,d).map(([k,s])=>[studySubjectName(s.subject),s.date,hoursLocal(s.start),hoursLocal(s.finished),s.seconds/60,s.type||'Focus',s.notes,s.topic,s.breakSeconds])],blob=new Blob([rows.map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mission-study-'+start+'-to-'+d+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 
 let forestBreak=null;
-function forestEdit(m){if(!Number.isFinite(m)||m<1||m>720)return;const limit=Math.round(m*60);if(forestRun&&limit<=forestElapsed()){alert('Choose a duration longer than the elapsed study time.');return}forestMinutes=limit/60;if(forestRun)forestRun.limit=limit;else forestSummary=null;const input=document.getElementById('forestMinutes');if(input)input.value=forestMinutes;forestPersist();forestUpdate()}
-function forestAdd(m){forestEdit((forestRun?forestRun.limit/60:forestMinutes)+m)}
+function forestEdit(m){if(forestTimerMode()==='stopwatch')return;if(!Number.isFinite(m)||m<1||m>720)return;const limit=Math.round(m*60);if(forestRun&&limit<=forestElapsed()){alert('Choose a duration longer than the elapsed study time.');return}forestMinutes=limit/60;if(forestRun){forestRun.limit=limit;forestRun.countdownMinutes=forestMinutes}else forestSummary=null;const input=document.getElementById('forestMinutes');if(input)input.value=forestMinutes;forestPersist();forestUpdate()}
+function forestAdd(m){if(forestTimerMode()==='stopwatch')return;forestEdit((forestRun?forestRun.limit/60:forestMinutes)+m)}
 function forestBreakRemaining(){return Math.max(0,forestBreak.left-(forestBreak.started?(Date.now()-forestBreak.started)/1000:0))}
 function forestStartBreak(m){if(forestBreak)return;if(forestRun?.started){forestRun.elapsed=forestElapsed();forestRun.started=0}forestBreak={left:m*60,total:m*60,started:Date.now()};forestPersist();forestUpdate()}
 function forestEndBreak(){if(!forestBreak)return;if(forestRun)forestRun.breakSeconds=(forestRun.breakSeconds||0)+Math.round(Math.max(0,forestBreak.total-forestBreakRemaining()));forestBreak=null;forestPersist();forestUpdate()}
@@ -414,7 +501,7 @@ function forestPersist(finished=null){
  if(!ready||!owner)return
  if(!forestRun&&!forestBreak&&!finished&&!records.liveTimer?.run&&!records.liveTimer?.break)return
  const parent=pending.liveTimer ? pending.liveTimer.parent : records.liveTimer?.id||null
- const value=structuredClone({id:crypto.randomUUID(),parent,run:forestRun,break:forestBreak,finished})
+ const value=structuredClone({id:crypto.randomUUID(),parent,mode:forestTimerMode(),run:forestRun,break:forestBreak,finished})
  appliedTimer=value.id
  records.liveTimer=pending.liveTimer=value
  checkpointTimer()
@@ -428,7 +515,7 @@ function forestRestore(){
  const value=records.liveTimer
  if(!initial&&appliedTimer===(value?.id||null))return
  appliedTimer=value?.id||null
- if(initial)forestMinutes=studyDefaultMinutes()
+ if(initial){forestMinutes=studyDefaultMinutes();forestMode='countdown'}
  let x=value&&structuredClone(value)
  const key='m380.focus.'+owner
  if(!value&&initial){
@@ -436,11 +523,14 @@ function forestRestore(){
  }
  forestRun=forestBreak=null
  forestSummary=value?.finished?extras()['session-'+value.finished]||null:null
+ if(forestSummary)forestMode=forestSummary.mode==='stopwatch'?'stopwatch':'countdown'
+ else if(x?.break&&x.mode==='stopwatch')forestMode='stopwatch'
  if(x?.run&&typeof x.run.id==='string'&&Number.isFinite(x.run.limit)&&!extras()['session-'+x.run.id]){
   forestRun=x.run
   forestSubject=x.run.subject
   forestActivity=forestActivities.includes(x.run.activity)?x.run.activity:'Studying'
-  forestMinutes=x.run.limit/60
+  forestMode=x.run.mode==='stopwatch'?'stopwatch':'countdown'
+  forestMinutes=forestMode==='stopwatch'?(Number.isFinite(x.run.countdownMinutes)&&x.run.countdownMinutes>=1&&x.run.countdownMinutes<=720?x.run.countdownMinutes:studyDefaultMinutes()):x.run.limit/60
   forestTopic=x.run.topic||''
   forestGoal=x.run.goal||''
   forestNotes=x.run.notes||''
@@ -461,7 +551,8 @@ function forestRestore(){
     forestRun=old.run
     forestBreak=old.break||null
     forestSubject=forestRun.subject
-    forestMinutes=forestRun.limit/60
+    forestMode=forestRun.mode==='stopwatch'?'stopwatch':'countdown'
+    forestMinutes=forestMode==='stopwatch'?(Number.isFinite(forestRun.countdownMinutes)&&forestRun.countdownMinutes>=1&&forestRun.countdownMinutes<=720?forestRun.countdownMinutes:studyDefaultMinutes()):forestRun.limit/60
     forestActivity=forestActivities.includes(forestRun.activity)?forestRun.activity:'Studying'
     forestTopic=forestRun.topic||''
     forestGoal=forestRun.goal||''

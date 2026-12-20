@@ -1156,8 +1156,9 @@ function wsLiveUpdate() {
     label.textContent = br.started ? 'Break running' : 'Break paused';
     value.textContent = wsClockTime(forestBreakRemaining());
   } else if (run) {
-    label.textContent = run.started ? 'Focus running' : 'Focus paused';
-    value.textContent = wsClockTime(run.limit - forestElapsed());
+    label.textContent = run.mode === 'stopwatch' ? (run.started ? 'Stopwatch running' : 'Stopwatch paused') : (run.started ? 'Focus running' : 'Focus paused');
+    const c = forestClock();
+    value.textContent = wsClockTime(c.seconds, c.forceHours);
   } else {
     label.textContent = 'Open Focus Room';
     value.textContent = '';
@@ -1451,6 +1452,7 @@ function wsHistoryPage() {
           wsEsc(studySubjectName(s.subject)) +
           '</strong><small>' +
           wsEsc(s.type || 'Focus') +
+          (s.mode === 'stopwatch' ? ' · Stopwatch' : '') +
           ' · Completed</small>' +
           (s.topic ? '<small>' + wsEsc(s.topic) + '</small>' : '') +
           '</td><td>' +
@@ -1496,18 +1498,22 @@ function wsFocus() {
   forestRestore();
   if (forestRun) {
     forestSubject = forestRun.subject;
-    forestMinutes = forestRun.limit / 60;
+    if (forestRun.mode !== 'stopwatch') forestMinutes = forestRun.limit / 60;
   }
   queueMicrotask(forestUpdate);
   const t = wsTotals(),
-    target = forestTarget() * 60;
+    target = forestTarget() * 60, mode = forestTimerMode(), locked = !!(forestRun || forestBreak), c = forestClock();
   return (
     wsHead('Study Timer', '',
       wsButton('Float timer', 'floating', 'missionFloatingTimer.open()', 'ws-secondary') +
       wsButton('Fullscreen', 'fullscreen', 'focusFullscreen()', 'ws-secondary')) +
     '<div class="ws-focus-layout"><section class="ws-focus-main"><div id="focusroom"><div class="ws-focus-heading"><span>' +
     wsIcon('timer') +
-    ' Study session</span><small>Space · Start / pause</small></div><div id="forestRing" class="ws-focus-ring"><div><small>TIME REMAINING</small><strong id="forestDigits" role="timer" aria-label="Remaining time">--:--</strong><span id="forestCurrent">' +
+    ' Study session</span><small>Space · Start / pause</small></div>' +
+    '<div class="ws-segment" role="group" aria-label="Timer mode" style="width:max-content;max-width:100%;margin:16px auto 0">' +
+    '<button type="button" id="forestModeCountdown" aria-pressed="' + (mode === 'countdown') + '"' + (locked?' disabled':'') + ' onclick="forestSetMode(&quot;countdown&quot;)">Countdown</button>' +
+    '<button type="button" id="forestModeStopwatch" aria-pressed="' + (mode === 'stopwatch') + '"' + (locked?' disabled':'') + ' onclick="forestSetMode(&quot;stopwatch&quot;)">Stopwatch</button></div>' +
+    '<div id="forestRing" class="ws-focus-ring"><div><small id="forestClockLabel">' + c.label.toUpperCase() + '</small><strong id="forestDigits" role="timer" aria-label="' + c.label + '">--:--</strong><span id="forestCurrent">' +
     wsEsc(studySubjectName(forestSubject)) +
     '</span><span class="ws-focus-state" id="forestLive">Ready to study</span></div></div><div class="ws-focus-controls"><button class="action" id="forestStart" onclick="forestToggle()">Start session</button><button id="forestFinish" onclick="forestFinish()">Finish &amp; save</button><button title="Reset timer" aria-label="Reset timer" class="ws-icon-btn" onclick="forestReset()">' +
     wsIcon('reset') +
@@ -1552,11 +1558,11 @@ function wsFocus() {
         topicOptions(forestSubject) +
         '</select></label>'
       : '') +
-    '<label>Duration (minutes)<input id="forestMinutes" type="number" min="1" max="720" value="' +
+    '<div id="forestDurationSetup"' + (mode === 'stopwatch' ? ' hidden' : '') + '><label>Duration (minutes)<input id="forestMinutes" type="number" min="1" max="720" value="' +
     forestMinutes +
     '" onchange="forestEdit(Number(this.value));this.value=forestMinutes"></label><div class="ws-presets">' +
     [25, 50, 90].map((m) => '<button onclick="forestEdit(' + m + ')">' + m + ' min</button>').join('') +
-    '<button onclick="forestAdd(5)">+5</button><button onclick="forestAdd(15)">+15</button></div><label>Session goal<input id="forestGoal" maxlength="160" placeholder="What will you accomplish?" value="' +
+    '<button onclick="forestAdd(5)">+5</button><button onclick="forestAdd(15)">+15</button></div></div><label>Session goal<input id="forestGoal" maxlength="160" placeholder="What will you accomplish?" value="' +
     wsEsc(forestRun?.goal ?? forestGoal) +
     '" oninput="forestGoal=this.value"></label><label>Session notes<textarea id="forestNotes" maxlength="1000" placeholder="Optional notes" oninput="forestNotes=this.value">' +
     wsEsc(forestRun?.notes ?? forestNotes) +
