@@ -1086,6 +1086,17 @@ function updateCollegePeriods() {
   if (el.innerHTML !== html) el.innerHTML = html;
 }
 
+const nepalTimeFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Kathmandu', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true,
+});
+function refreshNepalClock() {
+  if (document.hidden) return;
+  const clockEl = document.getElementById('dashboard-nepal-time');
+  if (clockEl) clockEl.textContent = nepalTimeFormat.format(new Date());
+}
+setInterval(refreshNepalClock, 1000);
+document.addEventListener('visibilitychange', refreshNepalClock);
+
 function wsDashboard() {
   const t = wsTotals(),
     target = forestTarget() * 60,
@@ -1111,7 +1122,7 @@ function wsDashboard() {
           ? plan[0].m.title
           : 'Review your subjects or plan a study session.';
   return `<div class="mast">
- <div class="mast-copy"><div class="eyebrow">${fmt(t.d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+ <div class="mast-copy"><div class="eyebrow" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px">${fmt(t.d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}<span style="white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text)" title="Nepal Standard Time"><span id="dashboard-nepal-time">${nepalTimeFormat.format(new Date())}</span> <span style="color:var(--muted)">NPT</span></span></div>
  <h1>${greet}, ${wsEsc(wsProfileName().split(/\s+/)[0])}.</h1>
  <p>${wsEsc(subtitle)}</p>
  <div class="row wrap">${wsButton(forestRun || forestBreak ? 'Return to timer' : 'Start studying', 'play', 'go(4)', 'action')}${wsButton('Add task', 'plus', 'quickTask()', 'ws-secondary')}${wsButton('Add note', 'notes', 'newNote()', 'ws-secondary')}</div></div></div>
