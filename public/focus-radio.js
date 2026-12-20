@@ -82,7 +82,7 @@
       [hidden]{display:none!important}
       section,button,select{box-sizing:border-box;color:inherit;font:inherit;border:1px solid var(--border);background:var(--surface);border-radius:12px}
       section,#launch{box-shadow:0 12px 36px #03091a38}
-      section{width:min(314px,calc(100vw - 32px));max-height:calc(100vh - var(--offset,0px) - 30px);max-height:calc(100dvh - var(--offset,0px) - 30px);overflow:auto;padding:15px;border-radius:20px}
+      section{width:min(350px,calc(100vw - 32px));max-height:calc(100vh - var(--offset,0px) - 30px);max-height:calc(100dvh - var(--offset,0px) - 30px);overflow:auto;padding:15px;border-radius:20px}
       div,label,button{display:flex;align-items:center;gap:9px}
       button,select,input{cursor:pointer}
       button{justify-content:center;height:42px;min-width:42px;background:transparent;border-color:transparent}
@@ -100,10 +100,26 @@
       label{font-size:13px;min-height:36px}
       #star{font-size:23px}
       #local{font-size:13px;border-color:var(--border)}
+      form{display:flex;gap:6px;margin:10px 0 5px}
+      #query{box-sizing:border-box;background:var(--surface-subtle);border:1px solid var(--border);border-radius:10px;color:inherit;font:inherit;font-size:16px;padding:9px;cursor:text}
+      #search{background:#172a4a;color:#f5d397;border-color:#526686;padding:0 12px}
+      #results{display:block;max-height:min(192px,31dvh);overflow:auto;overscroll-behavior:contain}
+      #results button{width:100%;height:auto;min-height:52px;padding:7px 9px;text-align:left;justify-content:flex-start;border-bottom:1px solid var(--border);border-radius:6px}
+      #results span,#results small{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+      #results span{flex:1}
+      #results svg{flex:none}
+      #hint{display:block;margin:5px 0}
+      #track{width:0}
     </style>
     <button id="launch" aria-label="Open Focus Radio" title="Focus Radio">${headphones}</button>
     <section hidden aria-label="Focus Radio">
       <div>${headphones}<strong>Focus Radio</strong><button id="close" aria-label="Minimize radio">${icon('M5 12h14')}</button></div>
+      <form role="search" id="lookup">
+        <input id="query" type="search" placeholder="Song or artist" autocomplete="off" aria-label="Search Audius music" required maxlength="120">
+        <button id="search">Search</button>
+      </form>
+      <small id="hint" role="status">Music from Audius · Audio only</small>
+      <div id="results"></div>
       <div class="row"><select id="track" aria-label="Sound"></select><button id="star" aria-label="Favourite sound"></button></div>
       <div class="row">
         <button id="prev" aria-label="Previous sound">${icon('M6 5v14M18 5 8 12l10 7Z')}</button>
@@ -128,9 +144,61 @@
   breaks.checked = prefs.breaks !== false;
   let ctx, gain, source, file, url, deadline = 0, requested = false, error = '';
   const custom = titles.length;
+  const catalog = 'https://api.audius.co/v1/tracks/';
+  let selected, searchRequest;
+  const results = el('results'), hint = el('hint'), query = el('query');
+  const remoteIndex = () => custom + Number(!!file);
+  function resetResults() {
+    searchRequest?.abort();
+    searchRequest = null;
+    results.replaceChildren();
+    hint.textContent = 'Music from Audius · Audio only';
+  }
+  query.oninput = resetResults;
+  el('lookup').onsubmit = async event => {
+    event.preventDefault();
+    resetResults();
+    const term = query.value.trim();
+    if (!term) return;
+    const controller = searchRequest = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 18000);
+    hint.textContent = 'Searching Audius…';
+    try {
+      const params = new URLSearchParams({query:term,limit:12,app_name:'MissionStudy'});
+      const response = await fetch(catalog+'search?'+params,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+      if (!response.ok) throw Error();
+      const {data} = await response.json();
+      if (controller !== searchRequest || controller.signal.aborted) return;
+      for (const item of data) {
+        if (!/^[a-zA-Z0-9]+$/.test(item?.id || '') || !item.title || item.is_stream_gated || item.is_streamable === false || item.is_delete || item.is_unlisted) continue;
+        const artist = item.user?.name || item.user?.handle || 'Audius';
+        const label = item.title+' — '+artist;
+        const button = document.createElement('button');
+        button.innerHTML = icon('M7 4l12 8-12 8Z');
+        const line = document.createElement('span'), by = document.createElement('small');
+        line.textContent = item.title;
+        by.textContent = artist;
+        line.append(by);
+        button.append(line);
+        button.title = label;
+        button.onclick = () => {
+          selected = {id:item.id,label};
+          requested = true;
+          resetResults();
+          choose(remoteIndex());
+          el('play').focus({preventScroll:true});
+        };
+        results.append(button);
+      }
+      results.scrollTop = 0;
+      hint.textContent = results.childElementCount ? 'Audius · Select a song to play' : 'No playable tracks on Audius. Try another name.';
+    } catch {
+      if (controller === searchRequest) hint.textContent = 'Audius unavailable. Try again or use a built-in sound.';
+    } finally { clearTimeout(timer); }
+  };
   const resting = () => breaks.checked && typeof forestBreak !== 'undefined' && !!forestBreak;
   function save() {
-    if (index !== custom) prefs.index = index;
+    if (index < custom) prefs.index = index;
     Object.assign(prefs,{volume:volume.value, breaks:breaks.checked, stars:[...stars]});
     try { localStorage.setItem(key, JSON.stringify(prefs)); } catch {}
   }
@@ -138,8 +206,10 @@
     track.replaceChildren();
     titles.forEach((title,i) => track.add(new Option((stars.has(i)?'★ ':'')+title,i)));
     if (file) track.add(new Option(file.name, custom));
+    if (selected) track.add(new Option(selected.label, remoteIndex()));
     track.value = index;
-    el('star').hidden = index === custom;
+    track.title = track.selectedOptions[0]?.text || '';
+    el('star').hidden = index >= custom;
     el('star').textContent = stars.has(index) ? '★' : '☆';
     el('star').setAttribute('aria-pressed',stars.has(index));
   }
@@ -151,23 +221,25 @@
       play.setAttribute('aria-label',requested?'Pause':'Play');
       play.innerHTML = icon(requested?'M9 5v14M15 5v14':'M6 4l13 8-13 8Z');
     }
-    const status = error || (requested ? active ? 'Playing' : 'Paused for break' : 'Paused');
+    const status = error || (requested ? active ? (source?.remote && source.audio.readyState < 3 ? 'Loading music…' : 'Playing') : 'Paused for break' : 'Paused');
     const message = status + (deadline ? ' · Stops in '+Math.ceil((deadline-Date.now())/60000)+' min' : '');
     if (el('status').textContent !== message) el('status').textContent = message;
   }
   function adjust() {
     el('percent').textContent = volume.value+'%';
+    if (source?.remote) source.audio.volume = volume.value/100;
     if (gain) gain.gain.setTargetAtTime(volume.value/100,ctx.currentTime,.015);
   }
   function clearSource() {
     if (!source) return;
     if (source.audio) {
+      source.audio.onerror = source.audio.onplaying = source.audio.onwaiting = null;
       source.audio.pause();
       source.audio.removeAttribute('src');
       source.audio.load();
-      URL.revokeObjectURL(url);
+      if (!source.remote) URL.revokeObjectURL(url);
     } else source.stop();
-    source.disconnect();
+    source.disconnect?.();
     source = null;
   }
   let generation = 0;
@@ -178,6 +250,26 @@
       if (!requested || resting()) {
         source?.audio?.pause();
         if (ctx) await ctx.suspend();
+        return;
+      }
+      if (selected && index === remoteIndex()) {
+        if (!source) {
+          const audio = new Audio();
+          source = {audio,remote:true};
+          audio.loop = true;
+          audio.volume = volume.value/100;
+          audio.onplaying = audio.onwaiting = draw;
+          audio.onerror = () => {
+            if (source?.audio !== audio) return;
+            requested = false;
+            clearSource();
+            error = 'Track unavailable. Try another song.';
+            draw();
+          };
+          audio.src = catalog+selected.id+'/stream?app_name=MissionStudy';
+        }
+        draw();
+        await source.audio.play();
         return;
       }
       if (!ctx) {
@@ -213,7 +305,8 @@
   }
   function choose(i) {
     clearSource();
-    index = (i + track.length) % track.length;
+    const count = custom + Number(!!file) + Number(!!selected);
+    index = (i + count) % count;
     error = '';
     options();
     save();
