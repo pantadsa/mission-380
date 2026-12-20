@@ -8,6 +8,16 @@ const authorizedEmails=new Set([ownerEmail,'pantaashish00@gmail.com','dilasha024
 const allowed=u=>Boolean(u?.emailVerified&&authorizedEmails.has(u.email?.toLowerCase()));
 
 let active;
+window.watchTimer=async(uid,notify)=>{
+ const {getFirestore,doc,onSnapshot}=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');
+ if(!allowed(auth.currentUser)||active?.uid!==uid||auth.currentUser.uid!==uid)return;
+ const stop=onSnapshot(doc(getFirestore(),'progress',uid),snapshot=>{
+  if(active?.uid!==uid||auth.currentUser?.uid!==uid){stop();return}
+  if(snapshot.metadata.fromCache)return;
+  const data=JSON.parse(snapshot.data()?.data||'{}');
+  notify(data.liveTimer?.id);
+ },()=>console.warn('Live timer unavailable. Using regular progress sync.'));
+};
 window.accountFetch=async(_,opts={})=>{
  const u=auth.currentUser;if(!allowed(u)||u.uid!==active?.uid)throw Error('Unauthorized');
  const token=await u.getIdToken(), headers={Authorization:'Bearer '+token,'Content-Type':'application/json'},path='https://firestore.googleapis.com/v1/projects/'+config.projectId+'/databases/(default)/documents/progress/'+encodeURIComponent(u.uid);
@@ -101,7 +111,7 @@ async function activate(u){
  window.missionAccount=Object.freeze({displayName:u.displayName||(u.email===ownerEmail?'Aashish Pant':'Student'),legacyOwner:u.email===ownerEmail,provider:result.signInProvider});controls();login.disabled=true;submit.disabled=true;
  window.classroomRestore?.();
  document.querySelector('#account').textContent=u.email;
- const script=document.createElement('script');script.src='/tracker.js?v=today1';
+ const script=document.createElement('script');script.src='/tracker.js?v=live2';
  script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false;document.title='Mission Study · Academic workspace'};
  script.onerror=()=>{message('Unable to load your workspace. Reload to retry.','error')};document.body.append(script);
 }

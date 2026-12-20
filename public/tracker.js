@@ -163,6 +163,16 @@ function refresh(){
  render()
  document.querySelectorAll('details').forEach((d,i)=>{if(i<open.length)d.open=open[i]})
 }
+let watchStarted=false,checkAgain=false
+function listenForTimer(){
+ if(watchStarted||!window.watchTimer)return
+ watchStarted=true
+ window.watchTimer(owner,id=>{
+  if(id===records.liveTimer?.id)return
+  if(busy)checkAgain=true
+  else syncNow()
+ }).catch(()=>console.warn('Using regular timer sync.'))
+}
 async function syncNow(){
  if(busy)return
  busy=true
@@ -186,14 +196,34 @@ async function syncNow(){
       }
      }catch{$('#warn').textContent='Could not read old progress on this device.'}
     }
+    // A stale pause, reset or automatic finish must never revive a replaced timer.
+    const cloud=remote.records.liveTimer
+    const queued=pending.liveTimer
+    if(queued && queued.id!==cloud?.id && queued.parent!==(cloud?.id||null)){
+     if(queued.finished && (cloud?.run?.id===queued.finished || remote.records['x:session-'+queued.finished]!==undefined))
+      delete pending['x:session-'+queued.finished]
+     delete pending.liveTimer
+     cache()
+    }
     const next={...remote.records,...pending}
+    const timerChanged=next.liveTimer?.id!==records.liveTimer?.id
     const changed=!same(next,records)
-    if(ready&&changed&&document.querySelector('dialog[open],#view input:focus,#view textarea:focus,#view select:focus')&&!Object.keys(pending).length){status('Update waiting');return}
+    if(ready&&changed&&document.querySelector('dialog[open],#view input:focus,#view textarea:focus,#view select:focus')&&!Object.keys(pending).length&&(!timerChanged||tab!==4)){
+     // Keep the draft and its original revision until a full refresh is safe.
+     if(timerChanged){
+      records.liveTimer=next.liveTimer
+      forestRestore()
+      wsLiveUpdate()
+     }
+     status('Update waiting')
+     return
+    }
     records=next
     revision=remote.revision
     const initial=!ready
     ready=true
     if(initial||changed)refresh()
+    listenForTimer()
     $('#view').inert=false
     $('#warn').querySelector('a')?.remove()
    }
@@ -207,6 +237,10 @@ async function syncNow(){
    if(res.status===409)continue
    if(!res.ok)throw Error()
    revision=(await res.json()).revision
+   // A second action may have been queued while the first write was in flight.
+   if(patch.liveTimer && pending.liveTimer && patch.liveTimer.id!==pending.liveTimer.id){
+    pending.liveTimer.parent=patch.liveTimer.id
+   }
    for(const k in patch)if(same(patch[k],pending[k]))delete pending[k]
    cache()
    if(!Object.keys(pending).length){if(legacy){try{localStorage.setItem('m380.imported','yes')}catch{}legacy=false}status('Synced');return}
@@ -215,12 +249,13 @@ async function syncNow(){
  }catch{
   status('Retry sync',true)
   if(!ready)$('#warn').innerHTML='<a href="/">Reload to reconnect</a>'
- }finally{busy=false}
+ }finally{busy=false;if(checkAgain){checkAgain=false;queueMicrotask(syncNow)}}
 }
 function startSync(){
  base=structuredClone(state)
  $('#view').inert=true
  syncNow()
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()})
  addEventListener('online',syncNow)
  addEventListener('focus',syncNow)
  setInterval(()=>{if(!document.hidden)syncNow()},20000)
@@ -277,7 +312,7 @@ function forestTime(s){return s>0&&s<60?Math.floor(s)+'s':Math.floor(s/3600)+'h 
 function forestTarget(){return Number(extras().studyTarget)||180}
 function forestElapsed(){return forestRun?Math.min(forestRun.limit,forestRun.elapsed+(forestRun.started?Math.max(0,Date.now()-forestRun.started)/1000:0)):0}
 function forestToggle(){if(!ready)return;forestRestore();forestSummary=null;document.getElementById('forestSummary')?.remove();if(forestBreak){if(forestBreak.started){forestBreak.left=forestBreakRemaining();forestBreak.started=0}else forestBreak.started=Date.now();forestPersist();forestUpdate();return;}if(!forestRun){forestRun={id:crypto.randomUUID(),subject:forestSubject,activity:forestActivity,limit:forestMinutes*60,elapsed:0,started:Date.now(),date:today(),start:new Date().toISOString(),goal:forestGoal,notes:forestNotes,topic:forestTopic,breakSeconds:0}}else if(forestRun.started){forestRun.elapsed=forestElapsed();forestRun.started=0}else forestRun.started=Date.now();forestPersist();forestUpdate()}
-function forestFinish(){if(forestBreak){forestEndBreak();return}if(!forestRun||!ready)return;const s=Math.floor(forestElapsed()),r=forestRun;if(!s)return;forestRun=null;if(s>0&&!extras()['session-'+r.id]){const end=r.started?Math.min(Date.now(),r.started+Math.max(0,r.limit-r.elapsed)*1000):Date.now();const record={date:r.date,subject:r.subject,seconds:s,start:r.start,finished:new Date(end).toISOString(),type:forestActivities.includes(r.activity)?r.activity:'Focus',topic:r.topic||'',breakSeconds:r.breakSeconds,goal:r.goal||'',notes:[r.goal,r.notes].filter(Boolean).join(' · ')};extras()['session-'+r.id]=record;save();forestSummary=record}forestPersist();if(typeof tab==='undefined'||![1,11,15].includes(tab))render();else{wsLiveUpdate();feedback('Session finished · '+wsDuration(s))}}
+function forestFinish(){if(forestBreak){forestEndBreak();return}if(!forestRun||!ready)return;const s=Math.floor(forestElapsed()),r=forestRun;if(!s)return;forestRun=null;if(s>0&&!extras()['session-'+r.id]){const end=r.started?Math.min(Date.now(),r.started+Math.max(0,r.limit-r.elapsed)*1000):Date.now();const record={date:r.date,subject:r.subject,seconds:s,start:r.start,finished:new Date(end).toISOString(),type:forestActivities.includes(r.activity)?r.activity:'Focus',topic:r.topic||'',breakSeconds:r.breakSeconds,goal:r.goal||'',notes:[r.goal,r.notes].filter(Boolean).join(' · ')};extras()['session-'+r.id]=record;forestSummary=record}forestPersist(r.id);if(typeof tab==='undefined'||![1,11,15].includes(tab))render();else{wsLiveUpdate();feedback('Session finished · '+wsDuration(s))}}
 function forestUpdate(){if(!ready)return;forestRestore();const controls=document.getElementById('break-controls');if(controls)controls.classList.toggle('resting',!!forestBreak);if(forestBreak){const left=forestBreakRemaining();if(left<=0){forestEndBreak();return}const p=n=>String(n).padStart(2,'0'),t=document.getElementById('forestDigits'),btn=document.getElementById('forestStart'),st=document.getElementById('forestLive'),ring=document.getElementById('forestRing');if(t){t.classList.toggle('long',forestBreak.total>=3600);t.textContent=wsClockTime(left,forestBreak.total>=3600)};if(btn)btn.textContent=forestBreak.started?'Pause break':'Resume break';if(st)st.textContent='Break · study time paused';if(ring)ring.style.setProperty('--angle',360*(1-left/forestBreak.total)+'deg');const finish=document.getElementById('forestFinish');if(finish){finish.disabled=true;finish.textContent='Finish & save'}for(const id of ['forestSubject','forestActivity','forestTopic','forestGoal','forestNotes']){const el=document.getElementById(id);if(el)el.disabled=!!forestRun}return}const e=forestElapsed();if(forestRun&&e>=forestRun.limit&&ready){forestFinish();return}const limit=forestRun?.limit||forestMinutes*60,complete=!forestRun&&!!forestSummary,left=complete?0:Math.max(0,Math.ceil(limit-e));const t=document.getElementById('forestDigits');if(t){t.classList.toggle('long',limit>=3600);t.textContent=wsClockTime(left,limit>=3600)};const ring=document.getElementById('forestRing');if(ring)ring.style.setProperty('--angle',(complete?360:360*e/limit)+'deg');const btn=document.getElementById('forestStart');if(btn)btn.textContent=forestRun?.started?'Pause':forestRun?'Resume':'Start session';const live=document.getElementById('forestLive');if(live)live.textContent=forestRun?(forestRun.started?'Focusing':'Paused')+' · '+forestTime(Math.floor(e)):forestSummary?'Completed':'Ready to study';const select=document.getElementById('forestSubject');if(select)select.disabled=!!forestRun;const duration=document.getElementById('forestMinutes');if(duration)duration.disabled=false;const subject=document.getElementById('forestCurrent');if(subject)subject.textContent=studySubjectName(forestRun?.subject??forestSubject);const finish=document.getElementById('forestFinish');if(finish){finish.disabled=!forestRun||e<1;finish.textContent='Finish & save';}for(const id of ['forestActivity','forestTopic','forestGoal','forestNotes']){const el=document.getElementById(id);if(el)el.disabled=!!forestRun}}
 let timerStamp='';
 function updateClocks(){
@@ -318,6 +353,43 @@ function forestEndBreak(){if(!forestBreak)return;if(forestRun)forestRun.breakSec
 function forestReset(){if((forestRun||forestBreak)&&!confirm('Reset and discard unsaved study time?'))return;forestRun=null;forestBreak=null;forestSummary=null;document.getElementById('forestSummary')?.remove();forestPersist();forestUpdate()}
 
 let forestGoal='',forestTopic='',forestNotes='',forestSummary=null,forestRestoredOwner=null;
-function forestPersist(){if(!owner)return;try{const key='m380.focus.'+owner;if(forestRun||forestBreak)localStorage.setItem(key,JSON.stringify({run:forestRun,break:forestBreak}));else localStorage.removeItem(key)}catch{const w=document.getElementById('warn');if(w)w.textContent='Active timer could not be saved locally.'}}
-function forestRestore(){if(!ready||!owner||forestRestoredOwner===owner)return;forestRestoredOwner=owner;forestMinutes=studyDefaultMinutes();try{const x=JSON.parse(localStorage.getItem('m380.focus.'+owner)||'null');if(!x)return;if(x.run&&typeof x.run.id==='string'&&Number.isFinite(x.run.limit)&&!extras()['session-'+x.run.id]){forestRun=x.run;forestSubject=x.run.subject;forestActivity=forestActivities.includes(x.run.activity)?x.run.activity:'Studying';forestMinutes=x.run.limit/60;forestTopic=x.run.topic||'';forestGoal=x.run.goal||'';forestNotes=x.run.notes||''}if(x.break&&Number.isFinite(x.break.left))forestBreak=x.break}catch{}}
+let appliedTimer=null
+function forestPersist(finished=null){
+ if(!ready||!owner)return
+ if(!forestRun&&!forestBreak&&!finished&&!records.liveTimer?.run&&!records.liveTimer?.break)return
+ const parent=pending.liveTimer ? pending.liveTimer.parent : records.liveTimer?.id||null
+ const value=structuredClone({id:crypto.randomUUID(),parent,run:forestRun,break:forestBreak,finished})
+ appliedTimer=value.id
+ records.liveTimer=pending.liveTimer=value
+ // Include the history entry and the stopped timer in one conditional write.
+ save()
+}
+function forestRestore(){
+ if(!ready||!owner)return
+ const initial=forestRestoredOwner!==owner
+ forestRestoredOwner=owner
+ const value=records.liveTimer
+ if(!initial&&appliedTimer===(value?.id||null))return
+ appliedTimer=value?.id||null
+ if(initial)forestMinutes=studyDefaultMinutes()
+ let x=value&&structuredClone(value)
+ const key='m380.focus.'+owner
+ if(!value&&initial){
+  try{x=JSON.parse(localStorage.getItem(key)||'null')}catch{}
+ }
+ forestRun=forestBreak=null
+ forestSummary=value?.finished?extras()['session-'+value.finished]||null:null
+ if(x?.run&&typeof x.run.id==='string'&&Number.isFinite(x.run.limit)&&!extras()['session-'+x.run.id]){
+  forestRun=x.run
+  forestSubject=x.run.subject
+  forestActivity=forestActivities.includes(x.run.activity)?x.run.activity:'Studying'
+  forestMinutes=x.run.limit/60
+  forestTopic=x.run.topic||''
+  forestGoal=x.run.goal||''
+  forestNotes=x.run.notes||''
+ }
+ if(x?.break&&Number.isFinite(x.break.left))forestBreak=x.break
+ if(!value&&initial&&(forestRun||forestBreak))forestPersist()
+ if(initial&&value){try{localStorage.removeItem(key)}catch{}}
+}
 function forestStudyStreak(){const dates=new Set(forestSessions().filter(x=>x.seconds>0).map(x=>x.date));let d=dates.has(today())?today():offset(today(),-1),n=0;while(dates.has(d)){n++;d=offset(d,-1)}return n}
