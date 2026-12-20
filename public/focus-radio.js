@@ -89,6 +89,7 @@
       button:hover{background:var(--surface-hover)}
       :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
       #launch,#play{width:48px;height:48px;border-radius:50%;background:#172a4a;color:#f5d397;border:1px solid #526686}
+      #resume{position:absolute;right:0;bottom:54px;width:max-content;padding:0 14px;background:#172a4a;color:#f5d397;border-color:#526686;box-shadow:0 4px 18px #03091a38}
       #launch[data-on=true],#play{background:#f0ce94;color:#14213a;border-color:#efdaae}
       strong{font-size:16px;flex:1}
       .row{margin:10px 0;justify-content:center}
@@ -112,6 +113,7 @@
       #track{width:0}
     </style>
     <button id="launch" aria-label="Open Focus Radio" title="Focus Radio">${headphones}</button>
+    <button id="resume" hidden>▶ Resume music</button>
     <section hidden aria-label="Focus Radio">
       <div>${headphones}<strong>Focus Radio</strong><button id="close" aria-label="Minimize radio">${icon('M5 12h14')}</button></div>
       <form role="search" id="lookup">
@@ -213,7 +215,58 @@
     el('star').textContent = stars.has(index) ? '★' : '☆';
     el('star').setAttribute('aria-pressed',stars.has(index));
   }
+  // Keep playback in this signed-in tab, independent of study progress.
+  let resumeKey, offset = 0, blocked = false, waitingFile, leaving = false;
+  function remember() {
+    if (!resumeKey || leaving) return;
+    const remote = selected && index === remoteIndex();
+    const local = file && index === custom;
+    if (source?.audio?.readyState) offset = source.audio.currentTime;
+    else if (source?.buffer) offset = (ctx.currentTime-source.origin) % source.buffer.duration;
+    try {
+      sessionStorage.setItem(resumeKey, JSON.stringify({
+        selected: remote ? selected : null, builtin: index < custom ? index : 0,
+        local: waitingFile || (local ? [file.name,file.size,file.lastModified] : null),
+        offset, requested: requested || blocked, deadline, sleep: el('sleep').value
+      }));
+    } catch {}
+  }
+  function restore() {
+    if (resumeKey || typeof ready === 'undefined' || !ready || !owner) return;
+    resumeKey = key+'.tab.'+owner;
+    if (source || requested || waitingFile) return remember();
+    let saved;
+    try { saved = JSON.parse(sessionStorage.getItem(resumeKey)); } catch {}
+    if (!saved) return;
+    if (saved.selected && /^[a-zA-Z0-9]+$/.test(saved.selected.id)) {
+      selected = saved.selected;
+      index = remoteIndex();
+    } else if (Number.isInteger(saved.builtin) && titles[saved.builtin]) index = saved.builtin;
+    offset = Number.isFinite(saved.offset) ? Math.max(0,saved.offset) : 0;
+    if (saved.deadline > Date.now()) {
+      deadline = saved.deadline;
+      el('sleep').value = saved.sleep;
+    }
+    requested = !!saved.requested && (!saved.deadline || !!deadline);
+    if (Array.isArray(saved.local)) {
+      waitingFile = saved.local;
+      requested = false;
+      error = 'Choose the same file to resume: '+waitingFile[0];
+    }
+    options();
+    pausedForBreak = resting();
+    sync();
+  }
+  function needTap() {
+    blocked = true;
+    requested = false;
+    error = 'Tap Play to resume music';
+    draw();
+    remember();
+  }
   function draw() {
+    el('resume').hidden = !panel.hidden || !(blocked || waitingFile);
+    el('resume').textContent = waitingFile ? 'Choose audio to resume' : '▶ Resume music';
     const active = requested && !resting();
     el('launch').dataset.on = active;
     const play = el('play');
@@ -245,6 +298,7 @@
   let generation = 0;
   async function sync() {
     const version = ++generation;
+    remember();
     draw();
     try {
       if (!requested || resting()) {
@@ -267,6 +321,7 @@
             draw();
           };
           audio.src = catalog+selected.id+'/stream?app_name=MissionStudy';
+          if (offset) audio.currentTime = offset;
         }
         draw();
         await source.audio.play();
@@ -279,31 +334,41 @@
         adjust();
       }
       const resume = ctx.resume();
+      // Chrome can leave resume() pending until a user gesture.
+      setTimeout(() => {
+        if (generation === version && requested && ctx.state === 'suspended') needTap();
+      }, 750);
       if (!source) {
         if (index === custom) {
           url = URL.createObjectURL(file);
           const audio = new Audio(url);
           audio.loop = true;
+          if (offset) audio.currentTime = offset;
           source = ctx.createMediaElementSource(audio);
           source.audio = audio;
         } else {
           source = ctx.createBufferSource();
           source.buffer = compose(ctx,index);
           source.loop = true;
-          source.start();
+          source.origin = ctx.currentTime-offset;
+          source.start(0,offset % source.buffer.duration);
         }
         source.connect(gain);
       }
       await Promise.all([resume,source.audio?.play()]);
-    } catch {
+    } catch (err) {
       if (version !== generation) return;
+      if (err.name === 'NotAllowedError') return needTap();
       requested = false;
       clearSource();
       error = 'Cannot play this sound. Try another track.';
       draw();
     }
   }
-  function choose(i) {
+  function choose(i, seek = 0) {
+    offset = seek;
+    blocked = false;
+    waitingFile = null;
     clearSource();
     const count = custom + Number(!!file) + Number(!!selected);
     index = (i + count) % count;
@@ -315,15 +380,17 @@
   function toggle(open) {
     panel.hidden = !open;
     el('launch').hidden = open;
+    draw();
     el(open?'close':'launch').focus({preventScroll:true});
   }
-  el('launch').onclick = () => toggle(true);
+  el('launch').onclick = () => { restore(); toggle(true); };
   el('close').onclick = () => toggle(false);
   root.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape') toggle(false);
   });
-  el('play').onclick = () => { error = ''; requested = !requested; sync(); };
+  el('resume').onclick = () => el('play').click();
+  el('play').onclick = () => { if (waitingFile) return el('file').click(); blocked = false; error = ''; requested = !requested; sync(); };
   el('prev').onclick = () => choose(index-1);
   el('next').onclick = () => choose(index+1);
   track.onchange = () => choose(Number(track.value));
@@ -338,20 +405,26 @@
     if (!e.target.files.length) return;
     file = e.target.files[0];
     e.target.value = '';
-    choose(custom);
+    const match = waitingFile && JSON.stringify(waitingFile) === JSON.stringify([file.name,file.size,file.lastModified]);
+    if (match) requested = true;
+    choose(custom,match ? offset : 0);
   };
   el('sleep').onchange = e => {
     deadline = e.target.value === '0' ? 0 : Date.now()+Number(e.target.value)*60000;
+    remember();
     draw();
   };
   let pausedForBreak = false;
   function tick() {
+    if (leaving) return;
+    restore();
     const changed = pausedForBreak !== resting();
     pausedForBreak = resting();
     if (deadline && Date.now() >= deadline) {
       deadline = 0;
       el('sleep').value = '0';
       requested = false;
+      blocked = false;
       error = 'Sleep timer ended';
       sync();
     } else if (changed && requested) sync();
@@ -359,8 +432,18 @@
   }
   breaks.onchange = () => { save(); tick(); };
   setInterval(tick,500);
-  document.addEventListener('visibilitychange',tick);
-  window.addEventListener('pagehide',() => { requested = false; sync(); });
+  setInterval(() => { if (requested) remember(); }, 2000);
+  document.addEventListener('visibilitychange',() => { tick(); remember(); });
+  window.addEventListener('pagehide',() => {
+    remember();
+    leaving = true;
+    ++generation;
+    source?.audio?.pause();
+    ctx?.suspend();
+  });
+  window.addEventListener('pageshow',e => {
+    if (e.persisted) { leaving = false; tick(); sync(); }
+  });
   function position() {
     const clock = document.querySelector('#mission-flip-clock');
     const full = clock && document.body.classList.contains('m380-flip-open');
