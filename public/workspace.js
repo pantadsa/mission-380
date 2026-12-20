@@ -170,12 +170,12 @@ document.addEventListener('keydown', (e) => {
 });
 
 const wsSubjectColors = [
-  '#94adc8',
-  '#a3b18a',
-  '#b0a1be',
-  '#c6a46a',
-  '#c38f93',
-  '#8faeb0',
+  '#528bff',
+  '#a78bfa',
+  '#38bdf8',
+  '#fb7185',
+  '#fbbf24',
+  '#34d399',
   '#aeb8ca',
   '#c1b58c',
 ];
@@ -917,7 +917,7 @@ function dashboardCourses() {
       const a = keys[x.id]?.flat(),
         n = a ? count(a) : 0,
         time = hoursSum(hoursEntries().filter(([, row]) => Number(row.subject) === x.id));
-      return `<div class="course-line">${wsSubjectIcon(x)}<button class="line-title" onclick="${a ? 'openCourse(' + x.id + ')' : 'wsHistory(null,' + x.id + ')'}">${wsEsc(x.name)}<small>${a ? a.length - n + ' topics left' : wsEsc(x.code)}</small></button>
+      return `<div class="course-line" style="--subject:${x.color}">${wsSubjectIcon(x)}<button class="line-title" onclick="${a ? 'openCourse(' + x.id + ')' : 'wsHistory(null,' + x.id + ')'}">${wsEsc(x.name)}<small>${a ? a.length - n + ' topics left' : wsEsc(x.code)}</small></button>
  <div class="course-progress">${a ? wsProgress(wsPercent(n, a.length)) + wsPercent(n, a.length) + '%' : '—'}</div><span>${wsTime(time)}</span>
  <button class="ws-icon-btn" aria-label="Study ${wsEsc(x.name)}" onclick="startCourse(${x.id})">${wsIcon('play')}</button></div>`;
     })
@@ -1116,20 +1116,20 @@ function wsDashboard() {
  <p>${wsEsc(subtitle)}</p>
  <div class="row wrap">${wsButton(forestRun || forestBreak ? 'Return to timer' : 'Start studying', 'play', 'go(4)', 'action')}${wsButton('Add task', 'plus', 'quickTask()', 'ws-secondary')}${wsButton('Add note', 'notes', 'newNote()', 'ws-secondary')}</div></div></div>
  <div class="today-strip">
- <div><small>${wsIcon('clock')} Study time today</small><strong>${wsTime(t.daily)}</strong><span> / ${wsTime(target)}</span>${wsProgress(percent)}</div>
+ <div class="daily-focus"><div class="daily-dial" style="--done:${wsClamp(percent)}%"><b>${percent}%</b></div><div><small>${wsIcon('clock')} Study time today</small><strong>${wsTime(t.daily)}</strong><span> / ${wsTime(target)}</span></div></div>
  <div><small>${wsIcon('checkcircle')} Sessions today</small><strong>${sessions}</strong><span> completed</span></div>
  <div><small>${wsIcon('flame')} Study streak</small><strong>${t.streak}</strong><span> ${t.streak === 1 ? 'day' : 'days'}</span></div>
  <button onclick="go(2)"><small>${wsIcon('exam')} Exam schedule ${wsIcon('arrow')}</small><b>${next ? names[next.i] : 'No upcoming exams'}</b><span>${next ? ' · ' + (next.d === t.d ? 'Today' : wsDaysUntil(next.d) + 'd left') : ''}</span></button>
  </div>
  <section id="college-day" aria-label="Daily college routine">${collegePanel()}</section>
  <div class="desk">
- <section>${wsCardHead('Study activity', '', wsButton('Analytics', 'arrow', 'go(9)', 'ws-text-btn'))}
- <div class="ws-chart-summary"><strong>${wsTime(weekTotal)}</strong><span>Last 7 days</span></div>${wsChart(7)}</section>
+ <section>${wsCardHead('Subject progress', '', wsButton('My subjects', 'arrow', 'go(0)', 'ws-text-btn'))}${dashboardCourses()}</section>
  <section>${wsCardHead('Today’s tasks', '', wsButton('All tasks', 'arrow', "wsTaskFilter='all';taskQuery=taskPriority='';go(1)", 'ws-text-btn'))}
  ${plan.map(({ date, t, i, m, due }) => `<div class="today-task"><input type="checkbox" aria-label="Complete ${wsEsc(m.title)}" onchange="wsToggleTask('${date}',${i},this.checked)"><button onclick="editPlanned('${date}',${i})">${wsEsc(m.title)}<small class="${due < t.d ? 'late' : ''}">${due < t.d ? 'Overdue · ' + shortDate(due) : wsEsc(m.time)}${m.subject ? ' · ' + wsEsc(m.subject) : ''}</small></button>${m.priority === 'High' ? '<span class="late">High</span>' : ''}</div>`).join('') || wsEmpty('checkcircle', 'All caught up', 'No open tasks for today.')}
  ${wsButton('Add task', 'plus', 'quickTask()', 'ws-text-btn')}</section>
- <section>${wsCardHead('Subject progress', '', wsButton('My subjects', 'arrow', 'go(0)', 'ws-text-btn'))}${dashboardCourses()}</section>
  <section>${wsCardHead('Recent activity', '', wsButton('History', 'arrow', 'go(10)', 'ws-text-btn'))}${wsActivity()}</section>
+ <section>${wsCardHead('Study activity', '', wsButton('Analytics', 'arrow', 'go(9)', 'ws-text-btn'))}
+ <div class="ws-chart-summary"><strong>${wsTime(weekTotal)}</strong><span>Last 7 days</span></div>${wsChart(7)}</section>
  </div>`;
 }
 function wsLiveUpdate() {
@@ -1583,7 +1583,7 @@ function wsSubjectsPage() {
         return (
           '<button class="ws-course-overview ' +
           (s === x.id ? 'selected' : '') +
-          '" onclick="s=' +
+          '" style="--subject:' + x.color + '" onclick="s=' +
           x.id +
           ';render()">' +
           wsSubjectIcon(x) +
