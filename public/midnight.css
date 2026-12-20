@@ -1,0 +1,193 @@
+/* Midnight Focus. The tracker continues to own the stored accent and density. */
+:root {
+  color-scheme: dark;
+  --bg:#0B1120;
+  --surface:#172338;
+  --surface-subtle:#101A2D;
+  --surface-hover:#1E304B;
+  --text:#F1F5F9;
+  --muted:#94A3B8;
+  --muted-2:#9BACC4;
+  --border:#26364D;
+  --border-soft:#23324A;
+  --primary:#4F8CFF;
+  --sky:#38BDF8;
+  --ink:#071328;
+  --accent:color-mix(in srgb,var(--primary) 69%,white);
+  --hover:var(--accent);
+  --tint:color-mix(in srgb,var(--primary) 14%,var(--surface-subtle));
+  --track:color-mix(in srgb,var(--muted) 22%,var(--surface));
+  --radius:14px;
+  --elevation:0 2px 5px #0208171a;
+  --motion:120ms;
+}
+/* Honor custom accent selections, including the dark blue option. */
+:root[style*="--forest-accent"]:not([style*="#73977D" i]) {
+  --primary:color-mix(in srgb,var(--forest-accent) 78%,white);
+}
+@media (prefers-color-scheme:light) {
+  :root {
+    color-scheme:light;
+    --bg:#F5F7FB;
+    --surface:#fff;
+    --surface-subtle:#F9FBFE;
+    --surface-hover:#EDF2F9;
+    --text:#101A2D;
+    --muted:#50617A;
+    --muted-2:#596B82;
+    --border:#DCE4EF;
+    --border-soft:#E3EAF3;
+    --accent:color-mix(in srgb,var(--primary) 62%,#00143b);
+    --sky:#036995;
+    --warning:#895407;
+    --error:#BC3444;
+    --elevation:0 2px 5px #162a4906;
+  }
+}
+
+/* Shared surfaces and controls */
+section, .ws-metric, dialog { border-radius:var(--radius); box-shadow:var(--elevation) }
+h1,h2,h3 { color:var(--text); letter-spacing:-.032em; font-weight:630 }
+h1 { font-size:clamp(23px,2vw,29px); line-height:1.24 }
+.ws-card-head h2,.desk .ws-card-head h2 { font-size:16px }
+button,.ws-btn,input,select,textarea { border-radius:9px }
+input,select,textarea { border-color:var(--track); background:var(--surface-subtle) }
+input[type=checkbox] { accent-color:var(--accent); cursor:pointer }
+button:not(:disabled):hover { border-color:var(--track) }
+button.action,.action,#gate .auth-primary {
+  background:var(--primary); color:var(--ink); font-weight:650; border-color:transparent;
+}
+button.action:not(:disabled):hover,.action:hover,#gate .auth-primary:hover {
+  background:color-mix(in srgb,var(--primary) 84%,white); color:var(--ink);
+}
+.ws-card-head .ws-text-btn,.desk .ws-text-btn { color:var(--accent); font-weight:550 }
+.ws-progress,.bar { height:6px; border-radius:6px; background:var(--track) }
+.ws-progress i,.bar i { background:var(--primary) }
+.ws-avatar,.ws-profile-avatar { background:var(--tint); color:var(--accent) }
+.ws-setting-toggle input { width:18px; height:18px; flex:none }
+.ws-settings-form>section,.ws-settings-form~section {
+  padding:var(--space); background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+}
+#feedback:not(:empty) { border-color:var(--border) }
+#gate .auth-caption :is(h2,p),#gate .wordmark { color:#F1F5F9 }
+#gate .wordmark em { color:#B6D7FF }
+#gate .auth-side { border:1px solid var(--border); border-radius:16px }
+#gate .auth-visual { background-image:linear-gradient(#09152d88,transparent 35%,#08142dec),url('/ridge.webp') }
+#gate .auth-eye { color:var(--muted) }
+#gate .auth-eye:hover { color:var(--text) }
+
+/* Navigation */
+.study-sidebar { background:var(--surface-subtle); border-color:var(--border) }
+.ws-brand-text em { color:var(--accent); font-weight:620 }
+.ws-brand img,.wordmark img { filter:hue-rotate(83deg) saturate(2) }
+.ws-nav-button,.resources summary { color:color-mix(in srgb,var(--text) 70%,var(--muted)); border-radius:9px }
+.ws-nav-button.on,.ws-nav-button.on:hover { background:var(--tint); color:var(--accent); font-weight:620 }
+.ws-nav-button.on:before { height:20px; width:3px; background:var(--primary) }
+.ws-nav-caption { font-weight:650; letter-spacing:.13em }
+.ws-command-trigger { background:var(--surface); border-color:var(--border); padding-inline:10px }
+.ws-topbar { border-color:var(--border); background:var(--bg) }
+.ws-profile-button { border-radius:10px }
+#sync:not(.pending):before { background:var(--sky) }
+
+/* Compact greeting. Keep all actions in DOM order. */
+.mast { background:none; border:0; overflow:visible; border-radius:0; container-type:inline-size }
+.mast:before { content:none }
+.mast-copy { padding:0; max-width:none; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center }
+.mast-copy .eyebrow { color:var(--accent); font-size:11px; font-weight:630; letter-spacing:.09em }
+.mast-copy h1 { margin:5px 0 3px; font-size:clamp(23px,2.2vw,30px); font-weight:650 }
+.mast-copy p { margin:0; color:var(--muted); font-size:13px }
+.mast-copy .row { grid-area:1/2/4/3; margin:0 0 0 18px; gap:8px }
+.mast-copy .ws-secondary { background:var(--surface); border-color:var(--border); color:var(--text) }
+.mast-copy .ws-secondary:hover { background:var(--surface-hover) }
+@container (max-width:760px) {
+  .mast-copy { display:block }
+  .mast-copy .row { margin:14px 0 0 }
+}
+.today-strip { gap:clamp(10px,1.1vw,16px); padding:0; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.22fr) }
+#view .today-strip>* {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  box-shadow:var(--elevation); padding:clamp(14px,1.3vw,20px); line-height:1.45;
+}
+#view .today-strip button { display:block; align-content:start }
+#view .today-strip button:hover { border-color:var(--primary); background:var(--surface-hover) }
+.today-strip small { color:var(--muted); font-weight:530; margin-bottom:10px }
+.today-strip .ws-icon { width:17px; height:17px; color:var(--accent); flex:none }
+.today-strip :nth-child(2) small svg { color:var(--sky) }
+.today-strip small svg+svg { margin-left:auto }
+.today-strip strong { font-weight:640; font-size:24px }
+.today-strip button b { display:block; font-size:17px; line-height:1.35 }
+.today-strip button span { color:var(--accent) }
+#college-day { padding:16px var(--space); row-gap:12px }
+#college-day h2 { font-size:16px }
+.day-periods .current strong { color:var(--accent) }
+.desk .ws-card-head { margin-bottom:12px }
+.ws-bar-fill { background:var(--primary); border-radius:5px 5px 0 0 }
+.ws-chart-bar.ws-today .ws-bar-fill { background:var(--sky) }
+.ws-heat-level-1 { background:var(--tint)!important }
+.ws-heat-level-2 { background:color-mix(in srgb,var(--primary) 55%,var(--surface))!important }
+.ws-heat-level-3 { background:var(--primary)!important }
+.ws-heat-level-4 { background:var(--accent)!important }
+.calgrid .calday[aria-pressed=true],.ws-course-overview.selected { background:var(--tint); border-color:var(--accent) }
+.ws-focus-ring { padding:6px }
+
+@media (max-width:1050px) {
+  .today-strip { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:880px) {
+  .study-sidebar .ws-nav-button,.resources summary,.ws-menu,.ws-btn,.ws-segment button { min-height:44px }
+  #ws-mobile-nav { background:var(--surface-subtle); border-color:var(--border) }
+  #ws-mobile-nav button { min-height:50px; border-radius:12px }
+  #ws-mobile-nav button.on { background:var(--tint); color:var(--accent) }
+  input:not([type=checkbox],[type=radio]),select,textarea { font-size:16px }
+  .ws-page-heading,.ws-heading-actions,.ws-card-head,.row>* { max-width:100% }
+}
+@media (max-width:550px) {
+  #workspace-main { padding-inline:14px }
+  .mast-copy .row { gap:6px }
+  .mast-copy .row .ws-btn { min-height:44px; padding-inline:9px }
+  #view .today-strip>* { padding:12px }
+  .today-strip small { gap:5px; font-size:11px; margin-bottom:6px }
+  .today-strip .ws-icon { width:14px; height:14px }
+  .today-strip strong { font-size:21px }
+  .today-strip button b { font-size:15px }
+  #college-day { padding:14px }
+  .desk .ws-chart,.desk .ws-chart-plot { height:162px }
+}
+
+/* Fine spacing and selected states */
+.forest-compact .mast-copy { padding-block:0 }
+.forest-compact #view .today-strip>* { padding:12px }
+.today-strip strong+span { margin-inline-start:3px }
+.ob-exam-large span { margin-inline-start:9px; color:var(--muted) }
+.ws-segment button[aria-pressed=true] { background:var(--tint); color:var(--accent); font-weight:620 }
+.course-line .ws-subject-icon { border:0 }
+#view img[src="/summit.svg"] { filter:hue-rotate(83deg) saturate(2) }
+@media (prefers-color-scheme:light) {
+  .ws-subject-icon { color:color-mix(in srgb,var(--subject) 54%,#071328) }
+  .ws-brand img { filter:brightness(.7) hue-rotate(83deg) saturate(3) }
+}
+@media (max-width:360px) {
+  .today-strip button small { flex-wrap:wrap }
+  .today-strip button small svg:last-child { position:absolute; right:8px; bottom:12px }
+  .today-strip button { position:relative }
+}
+
+/* Fullscreen timer, preserving flip geometry and transition states */
+#mission-flip-clock,#mission-flip-clock:fullscreen {
+  --flip-mint:var(--accent); background:var(--bg); color:var(--text);
+}
+#mission-flip-clock .m380-flip-wordmark span { color:var(--accent) }
+#mission-flip-clock .m380-flip-card,#mission-flip-clock .m380-face.lower {
+  background:var(--surface); color:var(--text); border-color:var(--border);
+}
+#mission-flip-clock .m380-face.upper { background:var(--surface-hover); color:var(--text) }
+#mission-flip-clock .m380-flip-card::after { background:var(--bg) }
+#mission-flip-clock .m380-flip-subject { color:var(--text) }
+#mission-flip-clock :is(.m380-flip-mode,.m380-flip-state,.m380-flip-recorded,.m380-flip-break-options>span) { color:var(--muted) }
+#mission-flip-clock button,#mission-flip-clock .m380-flip-break-options {
+  color:var(--text); background:var(--surface); border-color:var(--border);
+}
+#mission-flip-clock button.m380-flip-toggle,#mission-flip-clock button:hover,
+#mission-flip-clock button.m380-flip-toggle:hover,#mission-flip-clock .m380-flip-break-options button:hover {
+  background:var(--tint); border-color:var(--primary); color:var(--accent);
+}
