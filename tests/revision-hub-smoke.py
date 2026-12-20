@@ -16,16 +16,24 @@ window.watchTimer=async()=>{};
 const script=document.createElement('script');script.src='/tracker.js?v=stopwatch1';
 script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false};document.body.append(script);"""
 # Known answers are fixtures, never sent to real AI and never included in production.
-puter = """window.__aiCalls=[]; window.puter={
+puter = """window.__aiCalls=[]; window.__aiScenario='ok'; window.puter={
 auth:{isSignedIn:()=>true,signIn:async()=>{},signOut:async()=>{}},ai:{chat:async(messages,opts)=>{
- const p=messages.at(-1).content;window.__aiCalls.push({p,model:opts.model});
+ const p=messages.at(-1).content;window.__aiCalls.push({p,model:opts.model,stream:opts.stream});
  const topic='Review OOP principles';
- let v=p.includes('flashcards with string')?JSON.stringify([{q:'What is inheritance?',a:'A class derives accessible members from another class.',topic},{q:'What is abstraction?',a:'Hiding implementation details.',topic}]):
- p.includes('array of 6 to 10 questions')?JSON.stringify([{q:'Which keyword extends a class?',type:'mcq',options:['extends','implements'],answer:'extends',explanation:'extends declares a superclass.',topic},{q:'What is abstraction?',type:'short',options:[],answer:'Hiding implementation details.',explanation:'Abstraction exposes essentials.',topic}]):
- p.includes('directed relationships')?JSON.stringify([{from:'Class',relation:'extends',to:'Superclass'}]):
- p.includes('Evaluate this')?'Understanding: 80/100. Good explanation. Include examples.':'OOP organizes programs into classes and objects. Inheritance supports reuse.';
- return (async function*(){await new Promise(r=>setTimeout(r,40));yield {text:v.slice(0,Math.ceil(v.length/2))};await new Promise(r=>setTimeout(r,35));yield {text:v.slice(Math.ceil(v.length/2))};yield {type:'usage',finish_reason:'stop'}})();
+ if(window.__aiScenario==='quota')throw {error:{code:'usage_limit',message:'Fixture usage limit'}};
+ if(window.__aiScenario==='never')return new Promise(()=>{});
+ if(window.__aiScenario==='unavailable'&&opts.model==='gpt-6-luna')throw {error:{code:'model_not_found'}};
+ const pack={summary:'OOP organizes programs into classes and objects. Inheritance supports reuse.',
+ notes:'Classes contain methods and data.',
+ cards:[{q:'What is inheritance?',a:'A class derives accessible members from another class.',topic},{q:'What is abstraction?',a:'Hiding implementation details.',topic}],
+ quiz:[{q:'Which keyword extends a class?',type:'mcq',options:['extends','implements'],answer:'extends',explanation:'extends declares a superclass.',topic},{q:'What is abstraction?',type:'short',options:[],answer:'Hiding implementation details.',explanation:'Abstraction exposes essentials.',topic}],
+ map:[{from:'Class',relation:'extends',to:'Superclass'}]};
+ const keys=p.match(/ONLY these keys in this order: ([a-z, ]+)\\./)?.[1]?.split(', ')||[];
+ let v=p.includes('Evaluate this')?'Understanding: 80/100. Good explanation. Include examples.':JSON.stringify(Object.fromEntries(keys.filter(k=>window.__aiScenario!=='partial'||k==='summary').map(k=>[k,pack[k]])));
+ await new Promise(r=>setTimeout(r,75));
+ return {message:{content:v}};
 }}};"""
+
 def routes(page, stale_tracker=False):
     def route_progress(route):
         global remote
@@ -75,10 +83,10 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Generate my revision').click()
     expect(page.get_by_text('Revision ready.',exact=False)).to_be_visible(timeout=15000)
     expect(page.locator('#revision-hub h1')).to_have_text('Object-oriented Java')
-    assert page.evaluate("window.__aiCalls.length")==5
+    assert page.evaluate("window.__aiCalls.length")==1
     expect(page.get_by_text('OOP organizes programs',exact=False).first).to_be_visible()
     assert page.locator('.rh-edge').count()==1
-    print("Verified progressive generation: 5 streamed fixture requests / 5 stages.",flush=True)
+    print("Verified complete generation: one non-streaming fixture request / 5 sections.",flush=True)
     page.screenshot(path="/tmp/revision-generated.png",full_page=True)
     page.get_by_role('button',name='Study flashcards (2)').click()
     expect(page.locator('.rh-face.front strong')).to_have_text('What is inheritance?')
@@ -210,6 +218,42 @@ with sync_playwright() as p:
     expect(old.locator('#revision-hub h1')).to_have_text('Revision Hub')
     assert not oe, oe
     print("PASS: cached old tracker + new sidebar opens Revision Hub on repeated navigation and rerender, never Dashboard.",flush=True)
+    # Regression: new mobile revision with a provider usage failure, partial
+    # response, then successful resume of the missing sections.
+    mp.get_by_role('button',name='Overview',exact=True).click()
+    mp.get_by_role('button',name='Start revision',exact=True).click()
+    mp.locator('#revision-hub [data-action=subject][data-id="5"]').click()
+    mp.locator('#revision-hub [data-action=chapter][data-id="1"]').click()
+    mp.get_by_role('button',name='Completed topics',exact=True).click()
+    mp.locator('[data-field=notes]').fill('Retry fixture additional notes')
+    mp.get_by_role('button',name='Continue',exact=True).click()
+    mp.get_by_role('button',name='Continue',exact=True).click()
+    mp.evaluate("window.__aiScenario='quota'")
+    mp.get_by_role('button',name='Generate my revision').click()
+    expect(mp.locator('.rh-ai-error')).to_contain_text('Puter usage limit')
+    expect(mp.get_by_role('button',name='Resume generation')).to_be_visible()
+    assert mp.evaluate("window.__aiCalls.length")==1
+    check_phone(mp,390,"quota recovery")
+    mp.screenshot(path="/tmp/revision-error.png",full_page=True)
+    mp.evaluate("window.__aiScenario='partial'")
+    mp.get_by_role('button',name='Try Gemini').click()
+    expect(mp.locator('.rh-ai-error')).to_contain_text('Usable sections are saved')
+    expect(mp.locator('.rh-recovery .rh-chip')).to_contain_text('1/')
+    assert mp.evaluate("window.__aiCalls.at(-1).model")=='gemini-3.5-flash-lite'
+    mp.evaluate("window.__aiScenario='never'")
+    mp.get_by_role('button',name='Resume generation').click()
+    expect(mp.locator('[data-status]')).to_contain_text('Generating')
+    mp.get_by_role('button',name='Cancel',exact=True).click()
+    expect(mp.locator('.rh-ai-error')).to_contain_text('Generation stopped')
+    mp.evaluate("window.__aiScenario='unavailable'")
+    mp.get_by_role('button',name='Resume generation').click()
+    expect(mp.get_by_text('Revision ready.',exact=False)).to_be_visible(timeout=15000)
+    assert mp.evaluate("window.__aiCalls.at(-1).model")=='gemini-3.5-flash-lite'
+    assert 'summary' not in mp.evaluate("window.__aiCalls.at(-1).p").split('ONLY these keys in this order: ')[1].split('.')[0]
+    expect(mp.locator('.rh-recovery')).to_have_count(0)
+    assert not me, me
+    print("PASS: mobile quota error, visible resume and Gemini retry, partial save, cancel, fallback and missing-only resume.",flush=True)
     browser.close()
+
 
 
