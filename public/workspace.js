@@ -1541,6 +1541,9 @@ function wsFocus() {
     '<label>Subject<select id="forestSubject" onchange="forestSubject=Number(this.value);forestTopic=&quot;&quot;;forestSummary=null;render();document.getElementById(this.id).focus()">' +
     studySubjectOptions(forestSubject) +
     '</select></label>' +
+    '<label>Activity<select id="forestActivity" onchange="forestActivity=this.value">' +
+    forestActivities.map(activity => '<option' + (activity === (forestRun?.activity || forestActivity) ? ' selected' : '') + '>' + wsEsc(activity) + '</option>').join('') +
+    '</select></label>' +
     (data[forestSubject]
       ? '<label>Topic<select id="forestTopic" onchange="forestTopic=this.value"><option value="">Any topic</option>' +
         topicOptions(forestSubject) +
