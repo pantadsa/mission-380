@@ -324,6 +324,7 @@ function render(){
  const oldCal=document.querySelector('.calgrid'),oldScroll=oldCal?.scrollLeft,oldMonth=oldCal?.dataset.month;
  navigation();forestTheme();
  const views={0:wsSubjectsPage,1:wsTasks,2:wsExams,3:wsDashboard,4:wsFocus,5:()=>wsHead('Google Classroom','Access your connected college courses and resources.')+classroomView(),6:()=>wsHead('AI Tools Hub','Your directory of external study and productivity tools.')+aiHub(),7:wsAchievements,8:wsTracker,9:wsAnalytics,15:wsNotes,10:wsHistoryPage,11:wsSettings,12:agenda,13:wsTimetable,14:wsRoutinePage};
+ if(tab===17 && window.StudyPlanner){window.StudyPlanner.mount($('#view'));wsLiveUpdate();return}
  if(tab===16 && window.RevisionHub){window.RevisionHub.mount($('#view'));wsLiveUpdate();return}
  $('#view').innerHTML=(views[tab]||wsDashboard)();
  const newCal=document.querySelector('.calgrid');if(newCal&&oldMonth===newCal.dataset.month&&oldScroll!=null)newCal.scrollLeft=oldScroll;
@@ -567,4 +568,5 @@ function forestRestore(){
  }
 }
 function forestStudyStreak(){const dates=new Set(forestSessions().filter(x=>x.seconds>0).map(x=>x.date));let d=dates.has(today())?today():offset(today(),-1),n=0;while(dates.has(d)){n++;d=offset(d,-1)}return n}
+
 
