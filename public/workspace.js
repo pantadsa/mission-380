@@ -1062,9 +1062,10 @@ function collegePeriods(date) {
   const rows = periods.map(([start, end, name, info], index) => {
     const current = now >= start && now < end;
     const flag = current ? 'Now' : index === next ? 'Next' : '';
+    const details = info?.replace(/^Practical(?=\s*·)/, 'Lab');
     return `<li class="${info ? 'lesson' : 'interval'}${current ? ' current' : ''}">
       <span class="period-time">${start}–${end}</span>
-      <div><strong>${wsEsc(name)}</strong>${info ? '<small>' + wsEsc(info) + '</small>' : ''}</div>
+      <div><strong>${wsEsc(name)}</strong>${details ? '<small class="period-details">' + wsEsc(details) + '</small>' : ''}</div>
       ${flag ? '<span class="period-flag">' + flag + '</span>' : ''}</li>`;
   });
   return `<ol class="day-periods">${rows.join('')}</ol>`;

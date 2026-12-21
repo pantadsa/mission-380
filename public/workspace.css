@@ -804,5 +804,9 @@ fieldset legend{color:var(--muted)}
  #college-periods { margin-left:0 }
  .day-periods li,.day-periods li:first-child { grid-template-columns:82px 1fr auto; gap:6px }
  .period-time { font-size:11px }
- .day-periods small { display:none }
+ .day-periods li,.day-periods li:first-child { padding:8px 0 }
+ .day-periods .lesson > div { min-width:0 }
+ .day-periods strong { display:block; overflow-wrap:anywhere }
+ .day-periods .period-details { display:block; margin:2px 0 0; font-size:11px; line-height:1.35 }
+ .day-periods li:last-child { padding-bottom:0 }
 }

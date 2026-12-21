@@ -48,9 +48,13 @@ vm.runInContext(fs.readFileSync('public/tracker.js','utf8'),ctx,{filename:'track
  const savedNow=now;
  now=Date.parse('2026-12-28T08:29:59+05:45');
  assert.match(run("collegePeriods(today())"),/lesson current[^]*?DBMS[^]*?>Now<[^]*?Java[^]*?>Next</);
- assert.match(run("collegePanel()"),/Practical · SRS/);
+ assert.match(run("collegePanel()"),/Lab · SRS/);
+ assert.match(run("collegePanel()"),/Lecture · LXP/);
+ assert.match(run("collegePanel()"),/Computer Graphics<\/strong><small class="period-details">Lab · SRS/);
+ if(process.env.WRITE_FIXTURES){fs.mkdirSync('rendered',{recursive:true});fs.writeFileSync('rendered/college-day.html','<section id="college-day">'+run('collegePanel()')+'</section>');}
  run("state.group='B'");
- assert.match(run("collegePanel()"),/Practical · ASV/);
+ assert.match(run("collegePanel()"),/Lab · ASV/);
+ assert.match(run("collegePanel()"),/Operating Systems<\/strong><small class="period-details">Lab · ASV/);
  run("state.group='A'");
  now+=1000;
  assert.match(run("collegePeriods(today())"),/lesson current[^]*?08:30–10:00[^]*?Java[^]*?>Now</);
