@@ -12,15 +12,26 @@ const authorized=async email=>{
  const normalized=typeof email==='string'?email.trim().toLowerCase():'';
  if(authorizedEmails.has(normalized))return true;
  if(!normalized)return false;
- const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(normalized));
- return invitedEmailHashes.has(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''));
+ try {
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(normalized));
+  return invitedEmailHashes.has(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''));
+ } catch {return false}
 };
-const allowed=async u=>Boolean(u?.emailVerified&&await authorized(u.email));
-
 let active;
+const allowed=u=>Boolean(u?.emailVerified&&active?.uid===u.uid);
+const progressPath=uid=>'https://firestore.googleapis.com/v1/projects/'+config.projectId+'/databases/(default)/documents/progress/'+encodeURIComponent(uid);
+// A verified sign-in is authorized by the live Firestore rules, not a cached client invitation list.
+// Reading a missing own document is permitted and does not create or change any records.
+async function checkInvitation(u){
+ const token=await u.getIdToken();
+ const response=await fetch(progressPath(u.uid),{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
+ if(response.status===403)return false;
+ if(response.ok||response.status===404)return true;
+ throw {code:'auth/invitation-check-unavailable'};
+}
 window.watchTimer=async(uid,notify)=>{
  const {getFirestore,doc,onSnapshot}=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');
- if(!await allowed(auth.currentUser)||active?.uid!==uid||auth.currentUser?.uid!==uid)return;
+ if(!allowed(auth.currentUser)||active?.uid!==uid||auth.currentUser?.uid!==uid)return;
  const stop=onSnapshot(doc(getFirestore(),'progress',uid),snapshot=>{
   if(active?.uid!==uid||auth.currentUser?.uid!==uid){stop();return}
   if(snapshot.metadata.fromCache)return;
@@ -29,8 +40,8 @@ window.watchTimer=async(uid,notify)=>{
  },()=>console.warn('Live timer unavailable. Using regular progress sync.'));
 };
 window.accountFetch=async(_,opts={})=>{
- const u=auth.currentUser;if(!await allowed(u)||u.uid!==active?.uid||auth.currentUser?.uid!==u.uid)throw Error('Unauthorized');
- const token=await u.getIdToken(), headers={Authorization:'Bearer '+token,'Content-Type':'application/json'},path='https://firestore.googleapis.com/v1/projects/'+config.projectId+'/databases/(default)/documents/progress/'+encodeURIComponent(u.uid);
+ const u=auth.currentUser;if(!allowed(u)||u.uid!==active?.uid||auth.currentUser?.uid!==u.uid)throw Error('Unauthorized');
+ const token=await u.getIdToken(), headers={Authorization:'Bearer '+token,'Content-Type':'application/json'},path=progressPath(u.uid);
  const read=await fetch(path,{headers,signal:opts.signal});
  if(!read.ok&&read.status!==404)return read;
  const doc=await read.json(),revision=doc.updateTime||0,records=JSON.parse(doc.fields?.data?.stringValue||'{}');
@@ -80,6 +91,7 @@ $('auth-forgot').onclick=()=>view('reset');
 form.querySelectorAll('button[data-toggle-password]').forEach(b=>b.onclick=()=>{const field=$(b.dataset.togglePassword),show=field.type==='password';field.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?'Hide password':'Show password')});
 function errorText(e){
  const known={
+ 'auth/invitation-check-unavailable':'Could not check your invitation. Check your connection and try again.',
  'auth/invalid-credential':'The email or password is incorrect. If you normally use Google, choose Continue with Google.',
  'auth/wrong-password':'The email or password is incorrect.',
  'auth/user-not-found':'The email or password is incorrect.',
@@ -107,15 +119,18 @@ async function action(fn){
 async function persistence(){await setPersistence(auth,$('auth-remember').checked?browserLocalPersistence:browserSessionPersistence)}
 async function activate(u){
  if(active)return;
- if(!u?.email||!await authorized(u.email)){if(u)await signOut(auth);message('This account has not been invited. Use an authorized email.','error');return}
+ if(!u?.email){if(u)await signOut(auth);message('Choose a Google or email account with a valid email address.','error');return}
  const result=await u.getIdTokenResult(true);
  if(!['google.com','password'].includes(result.signInProvider)){await signOut(auth);message('Use Google or email and password to sign in.','error');return}
- if(!await allowed(u)){
+ if(!u.emailVerified){
+  if(!await authorized(u.email)){await signOut(auth);message('This account has not been invited. Use an authorized email.','error');return}
   pendingVerification=u;
   resend.hidden=false;
   message('Verify your email using the link in your inbox, then sign in again.','error');
   return;
  }
+ if(!await checkInvitation(u)){await signOut(auth);message('This account has not been invited. Contact the workspace owner.','error');return}
+ if(auth.currentUser?.uid!==u.uid||active)return;
  pendingVerification=null;resend.hidden=true;active=u;$('auth-password').value='';$('auth-confirm').value='';
  window.missionAccount=Object.freeze({displayName:u.displayName||(u.email===ownerEmail?'Aashish Pant':'Student'),legacyOwner:u.email===ownerEmail,provider:result.signInProvider});controls();login.disabled=true;submit.disabled=true;
  window.classroomRestore?.();
@@ -131,7 +146,7 @@ login.onclick=()=>action(async()=>{
 form.onsubmit=async e=>{
  e.preventDefault();
  const email=$('auth-email').value.trim().toLowerCase(), password=$('auth-password').value, name=$('auth-name').value.trim();
- if(!await authorized(email)){message('This email has not been invited. Use your authorized email.','error');return}
+ if(mode!=='signin'&&!await authorized(email)){message('This email has not been invited. Try the direct invitation link or continue with Google.','error');return}
  if(mode==='register'&&(!name||password.length<8||password!==$('auth-confirm').value)){message(!name?'Enter your full name.':password.length<8?'Use at least 8 characters for your password.':'Passwords do not match.','error');return}
  return action(async()=>{
   if(mode==='reset'){
@@ -161,6 +176,7 @@ registerLink.onclick=async()=>{
   if(auth.currentUser&&!active)await signOut(auth);
   await persistence();const result=await signInWithPopup(auth,provider);
   if(result.user.email?.toLowerCase()!==email||!result.user.emailVerified){await signOut(auth);message('Choose the same verified Google account as the registration email.','error');return}
+  if(!await checkInvitation(result.user)){await signOut(auth);message('This account has not been invited. Contact the workspace owner.','error');return}
   if(result.user.providerData.some(p=>p.providerId==='password')){await signOut(auth);view('signin',false);message('A password is already configured. Sign in or reset it.','error');return}
   const linked=await linkWithCredential(result.user,EmailAuthProvider.credential(email,password));
   await activate(linked.user);
