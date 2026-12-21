@@ -5,12 +5,22 @@ const auth=getAuth(initializeApp(config)), provider=new GoogleAuthProvider(), no
 provider.setCustomParameters({prompt:'select_account'});
 const ownerEmail='pantaashish2076@gmail.com';
 const authorizedEmails=new Set([ownerEmail,'pantaashish00@gmail.com','dilasha024@gmail.com']);
-const allowed=u=>Boolean(u?.emailVerified&&authorizedEmails.has(u.email?.toLowerCase()));
+// Extra invitations use digests rather than publishing the invitee's plaintext email.
+// Firestore rules remain the authoritative, verified-email and UID access check.
+const invitedEmailHashes=new Set(['8c1523702d47ffe1f7181cc1b757498e88831b41aca6e54901815f7a1f31c9e8']);
+const authorized=async email=>{
+ const normalized=typeof email==='string'?email.trim().toLowerCase():'';
+ if(authorizedEmails.has(normalized))return true;
+ if(!normalized)return false;
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(normalized));
+ return invitedEmailHashes.has(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''));
+};
+const allowed=async u=>Boolean(u?.emailVerified&&await authorized(u.email));
 
 let active;
 window.watchTimer=async(uid,notify)=>{
  const {getFirestore,doc,onSnapshot}=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');
- if(!allowed(auth.currentUser)||active?.uid!==uid||auth.currentUser.uid!==uid)return;
+ if(!await allowed(auth.currentUser)||active?.uid!==uid||auth.currentUser?.uid!==uid)return;
  const stop=onSnapshot(doc(getFirestore(),'progress',uid),snapshot=>{
   if(active?.uid!==uid||auth.currentUser?.uid!==uid){stop();return}
   if(snapshot.metadata.fromCache)return;
@@ -19,7 +29,7 @@ window.watchTimer=async(uid,notify)=>{
  },()=>console.warn('Live timer unavailable. Using regular progress sync.'));
 };
 window.accountFetch=async(_,opts={})=>{
- const u=auth.currentUser;if(!allowed(u)||u.uid!==active?.uid)throw Error('Unauthorized');
+ const u=auth.currentUser;if(!await allowed(u)||u.uid!==active?.uid||auth.currentUser?.uid!==u.uid)throw Error('Unauthorized');
  const token=await u.getIdToken(), headers={Authorization:'Bearer '+token,'Content-Type':'application/json'},path='https://firestore.googleapis.com/v1/projects/'+config.projectId+'/databases/(default)/documents/progress/'+encodeURIComponent(u.uid);
  const read=await fetch(path,{headers,signal:opts.signal});
  if(!read.ok&&read.status!==404)return read;
@@ -36,7 +46,6 @@ window.accountFetch=async(_,opts={})=>{
 const $=id=>document.getElementById(id);
 const form=$('auth-form'), submit=$('auth-submit'), registerLink=$('auth-link-password'), resend=$('auth-resend');
 let mode='signin', busy=false, initialized=false, pendingVerification=null, canLink=false;
-const authorized=email=>authorizedEmails.has(email.trim().toLowerCase());
 function message(text='',kind=''){notice.textContent=text;notice.dataset.kind=kind}
 function controls(){
  const disabled=busy||!initialized||Boolean(active);
@@ -98,10 +107,10 @@ async function action(fn){
 async function persistence(){await setPersistence(auth,$('auth-remember').checked?browserLocalPersistence:browserSessionPersistence)}
 async function activate(u){
  if(active)return;
- if(!u?.email||!authorized(u.email)){if(u)await signOut(auth);message('This account has not been invited. Use an authorized email.','error');return}
+ if(!u?.email||!await authorized(u.email)){if(u)await signOut(auth);message('This account has not been invited. Use an authorized email.','error');return}
  const result=await u.getIdTokenResult(true);
  if(!['google.com','password'].includes(result.signInProvider)){await signOut(auth);message('Use Google or email and password to sign in.','error');return}
- if(!allowed(u)){
+ if(!await allowed(u)){
   pendingVerification=u;
   resend.hidden=false;
   message('Verify your email using the link in your inbox, then sign in again.','error');
@@ -119,12 +128,12 @@ login.onclick=()=>action(async()=>{
  if(auth.currentUser&&!active)await signOut(auth);
  await persistence();const result=await signInWithPopup(auth,provider);await activate(result.user);
 });
-form.onsubmit=e=>{
+form.onsubmit=async e=>{
  e.preventDefault();
  const email=$('auth-email').value.trim().toLowerCase(), password=$('auth-password').value, name=$('auth-name').value.trim();
- if(!authorized(email)){message('This email has not been invited. Use your authorized email.','error');return}
+ if(!await authorized(email)){message('This email has not been invited. Use your authorized email.','error');return}
  if(mode==='register'&&(!name||password.length<8||password!==$('auth-confirm').value)){message(!name?'Enter your full name.':password.length<8?'Use at least 8 characters for your password.':'Passwords do not match.','error');return}
- action(async()=>{
+ return action(async()=>{
   if(mode==='reset'){
    await sendPasswordResetEmail(auth,email);
    message('If a password account exists, a reset link will arrive in your email.','success');return;
@@ -145,10 +154,10 @@ form.onsubmit=e=>{
   await activate(result.user);
  });
 };
-registerLink.onclick=()=>{
+registerLink.onclick=async()=>{
  const email=$('auth-email').value.trim().toLowerCase(),password=$('auth-password').value;
- if(!canLink||mode!=='register'||!authorized(email)||password.length<8||password!==$('auth-confirm').value){message('Enter your authorized email and matching passwords first.','error');return}
- action(async()=>{
+ if(!canLink||mode!=='register'||!await authorized(email)||password.length<8||password!==$('auth-confirm').value){message('Enter your authorized email and matching passwords first.','error');return}
+ return action(async()=>{
   if(auth.currentUser&&!active)await signOut(auth);
   await persistence();const result=await signInWithPopup(auth,provider);
   if(result.user.email?.toLowerCase()!==email||!result.user.emailVerified){await signOut(auth);message('Choose the same verified Google account as the registration email.','error');return}
