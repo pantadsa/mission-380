@@ -17,17 +17,28 @@ const authorized=async email=>{
   return invitedEmailHashes.has(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''));
  } catch {return false}
 };
-let active;
-const allowed=u=>Boolean(u?.emailVerified&&active?.uid===u.uid);
+let active,initialRead,sessionRevoked=false;
+const allowed=u=>Boolean(!sessionRevoked&&u?.emailVerified&&active?.uid===u.uid);
 const progressPath=uid=>'https://firestore.googleapis.com/v1/projects/'+config.projectId+'/databases/(default)/documents/progress/'+encodeURIComponent(uid);
 // A verified sign-in is authorized by the live Firestore rules, not a cached client invitation list.
 // Reading a missing own document is permitted and does not create or change any records.
-async function checkInvitation(u){
- const token=await u.getIdToken();
- const response=await fetch(progressPath(u.uid),{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
+async function checkInvitation(u,{token,prime=false}={}){
+ const response=await fetch(progressPath(u.uid),{headers:{Authorization:'Bearer '+(token||await u.getIdToken())},cache:'no-store',signal:AbortSignal.timeout(12000)});
  if(response.status===403)return false;
- if(response.ok||response.status===404)return true;
+ if(response.ok||response.status===404){
+  // The authorized document read also supplies initial progress: no second round trip.
+  if(prime&&auth.currentUser?.uid===u.uid)initialRead={uid:u.uid,response,at:Date.now()};
+  return true
+ }
  throw {code:'auth/invitation-check-unavailable'};
+}
+async function revokeWorkspace(u){
+ if(sessionRevoked||auth.currentUser?.uid!==u.uid)return;
+ sessionRevoked=true;initialRead=null;
+ // Hide previous account content before sign-out, including when another tab changes the session.
+ $('tracker').hidden=true;$('gate').hidden=true;$('session-loading').hidden=false;
+ bootError('Your session is no longer authorized. Sign in again with an invited account.');
+ try{await signOut(auth)}catch{ /* Retry is available; keep the workspace locked. */ }
 }
 window.watchTimer=async(uid,notify)=>{
  const {getFirestore,doc,onSnapshot}=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');
@@ -41,15 +52,26 @@ window.watchTimer=async(uid,notify)=>{
 };
 window.accountFetch=async(_,opts={})=>{
  const u=auth.currentUser;if(!allowed(u)||u.uid!==active?.uid||auth.currentUser?.uid!==u.uid)throw Error('Unauthorized');
- const token=await u.getIdToken(), headers={Authorization:'Bearer '+token,'Content-Type':'application/json'},path=progressPath(u.uid);
- const read=await fetch(path,{headers,signal:opts.signal});
+ const isWrite=opts.method==='POST',body=isWrite?JSON.parse(opts.body):null;
+ if(isWrite&&body.owner!==u.uid)return new Response(null,{status:403});
+ // Consume the verified response once, only for the same live UID and only during boot.
+ const primed=!isWrite&&initialRead?.uid===u.uid&&Date.now()-initialRead.at<15000?initialRead.response:null;
+ initialRead=null;
+ const path=progressPath(u.uid);
+ const headers=primed?null:{Authorization:'Bearer '+await u.getIdToken(),'Content-Type':'application/json'};
+ if(!allowed(auth.currentUser)||auth.currentUser?.uid!==u.uid)throw Error('Unauthorized');
+ const read=primed||await fetch(path,{headers,cache:'no-store',signal:opts.signal});
+ if(!allowed(auth.currentUser)||auth.currentUser?.uid!==u.uid)throw Error('Unauthorized');
+ if(read.status===403||read.status===401){await revokeWorkspace(u);return read}
  if(!read.ok&&read.status!==404)return read;
  const doc=await read.json(),revision=doc.updateTime||0,records=JSON.parse(doc.fields?.data?.stringValue||'{}');
- if(opts.method!=='POST')return Response.json({owner:u.uid,revision,records});
- const body=JSON.parse(opts.body);if(body.owner!==u.uid)return new Response(null,{status:403});
+ if(!allowed(auth.currentUser)||auth.currentUser?.uid!==u.uid)throw Error('Unauthorized');
+ if(!isWrite)return Response.json({owner:u.uid,revision,records});
  if(body.revision!==revision)return new Response(null,{status:409});
  const condition=revision?'updateTime='+encodeURIComponent(revision):'exists=false';
  const write=await fetch(path+'?currentDocument.'+condition,{method:'PATCH',headers,signal:opts.signal,body:JSON.stringify({fields:{data:{stringValue:JSON.stringify({...records,...body.patch})}}})});
+ if(!allowed(auth.currentUser)||auth.currentUser?.uid!==u.uid)throw Error('Unauthorized');
+ if(write.status===401||write.status===403){await revokeWorkspace(u);return write}
  if(!write.ok)return new Response(null,{status:[400,409,412].includes(write.status)?409:write.status});
  return Response.json({revision:(await write.json()).updateTime});
 };
@@ -136,7 +158,8 @@ async function persistence(){await setPersistence(auth,$('auth-remember').checke
 async function activate(u){
  if(active)return;
  if(!u?.email){if(u)await signOut(auth);showGate();message('Choose a Google or email account with a valid email address.','error');return}
- const result=await u.getIdTokenResult(true);
+ // Firebase renews expiring tokens automatically. Avoid an unnecessary refresh for verified sessions.
+ const result=await u.getIdTokenResult(!u.emailVerified);
  if(!['google.com','password'].includes(result.signInProvider)){await signOut(auth);showGate();message('Use Google or email and password to sign in.','error');return}
  if(!u.emailVerified){
   if(!await authorized(u.email)){await signOut(auth);showGate();message('This account has not been invited. Use an authorized email.','error');return}
@@ -145,15 +168,14 @@ async function activate(u){
   message('Verify your email using the link in your inbox, then sign in again.','error');
   return;
  }
- if(!await checkInvitation(u)){await signOut(auth);showGate();message('This account has not been invited. Contact the workspace owner.','error');return}
- if(auth.currentUser?.uid!==u.uid||active)return;
+ if(!await checkInvitation(u,{token:result.token,prime:true})){await signOut(auth);showGate();message('This account has not been invited. Contact the workspace owner.','error');return}
+ if(auth.currentUser?.uid!==u.uid||active){initialRead=null;return;}
  pendingVerification=null;resend.hidden=true;active=u;$('auth-password').value='';$('auth-confirm').value='';
  window.missionAccount=Object.freeze({displayName:u.displayName||(u.email===ownerEmail?'Aashish Pant':'Student'),legacyOwner:u.email===ownerEmail,provider:result.signInProvider});controls();login.disabled=true;submit.disabled=true;
- window.classroomRestore?.();
  document.querySelector('#account').textContent=u.email;
  showLoading();
- const script=document.createElement('script');script.src='/tracker.js?v=sessionresume1';
- script.onload=showWorkspace;
+ const script=document.createElement('script');script.src='/tracker.js?v=securefast1';
+ script.onload=()=>{if(allowed(auth.currentUser))showWorkspace()};
  script.onerror=()=>bootError('Unable to load your workspace. Please try again.');document.body.append(script);
 }
 login.onclick=()=>action(async()=>{
@@ -206,10 +228,10 @@ resend.onclick=()=>action(async()=>{
  await sendEmailVerification(pendingVerification);
  message('Verification email sent. Check your inbox and spam folder.','success');
 });
-window.logout=async()=>{await signOut(auth);location.reload()};
+window.logout=async()=>{initialRead=null;$('tracker').hidden=true;await signOut(auth);location.reload()};
 onAuthStateChanged(auth,async u=>{
  initialized=true;
- if(active&&u?.uid!==active.uid){location.reload();return}
+ if(active&&u?.uid!==active.uid){initialRead=null;$('tracker').hidden=true;location.reload();return}
  if(busy)return;
  controls();
  if(!u){showGate();message();return}

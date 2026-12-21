@@ -271,6 +271,7 @@ async function syncNow(){
     const initial=!ready
     ready=true
     if(initial||changed)refresh(initial)
+    if(initial)window.classroomRestore?.(remote)
     listenForTimer()
     $('#view').inert=false
     $('#warn').querySelector('a')?.remove()

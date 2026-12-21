@@ -4,6 +4,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090E1A" media="(prefers-color-scheme:dark)"><meta name="theme-color" content="#F5F7FB" media="(prefers-color-scheme:light)"><title>Mission Study</title>
 <style>#gate[hidden],#tracker[hidden],#session-loading[hidden],#session-retry[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="modulepreload" href="/login.js?v=securefast1">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js" crossorigin>
+<link rel="preload" href="/tracker.js?v=securefast1" as="script">
 <link rel="stylesheet" href="/workspace.css?v=classlabels1">
 <link rel="stylesheet" href="/flip-clock.css?v=forest1">
 <link rel="icon" type="image/svg+xml" href="/summit.svg">
@@ -32,7 +40,7 @@
   <aside class="auth-visual">
     <picture aria-hidden="true">
       <source media="(max-width: 800px)" srcset="/blue-hour-mobile.webp">
-      <img src="/blue-hour.webp" alt="" width="1122" height="1402" fetchpriority="high">
+      <img src="/blue-hour.webp" alt="" width="1122" height="1402" loading="lazy" fetchpriority="low">
     </picture>
     <div class="wordmark"><svg width="34" height="34" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
 <path d="M1 29 13 6l4 7-8 16zm11 0L24 6l11 23h-8l-4-9-4 9z" fill="#DBB77B"/>
@@ -74,11 +82,12 @@
  <nav id="ws-mobile-nav" aria-label="Mobile navigation"></nav>
  <dialog id="taskModal" aria-label="Edit plan"></dialog><dialog id="hubModal" aria-label="Edit tools"></dialog><dialog id="forestModal" aria-label="Workspace actions"></dialog>
 </div>
-<script src="/workspace.js?v=classlabels1"></script><script src="/flip-clock.js?v=stopwatch1"></script><script src="/floating-timer.js?v=stopwatch1"></script><script type="module" src="/login.js?v=sessionresume1"></script><script src="https://accounts.google.com/gsi/client" async></script><script src="/classroom.js?v=10"></script>
-<script src="/focus-radio.js?v=resume4"></script>
-<script src="/dash-ai.js?v=revision-ai3" charset="utf-8"></script>
-<script src="/revision-hub.js?v=planner1"></script>
-<script src="/study-planner.js?v=planner1"></script>
+<script defer src="/workspace.js?v=classlabels1"></script><script defer src="/flip-clock.js?v=stopwatch1"></script><script defer src="/floating-timer.js?v=stopwatch1"></script><script src="https://accounts.google.com/gsi/client" async fetchpriority="low"></script><script defer src="/classroom.js?v=securefast1"></script>
+<script defer src="/focus-radio.js?v=resume4"></script>
+<script defer src="/dash-ai.js?v=revision-ai3" charset="utf-8"></script>
+<script defer src="/revision-hub.js?v=planner1"></script>
+<script defer src="/study-planner.js?v=planner1"></script>
+<script type="module" src="/login.js?v=securefast1"></script>
 </body>
 </html>
 
