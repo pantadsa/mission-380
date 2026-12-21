@@ -541,7 +541,8 @@
     });
     document.getElementById('tracker').append(toast);
   }
-  window.RevisionHub=Object.freeze({mount,sessionFinished});
+  window.RevisionHub=Object.freeze({mount,sessionFinished,plannerEvidence:subject=>({mastery:mastery(subject),count:topicScores().filter(t=>t.subject===subject).length})});
 })();
+
 
 

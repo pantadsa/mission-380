@@ -4,6 +4,7 @@ on:
     paths:
       - 'public/**'
       - 'tests/revision-hub-*'
+      - 'tests/study-planner-*'
       - '.github/workflows/revision-hub-check.yml'
 permissions:
   contents: read
@@ -20,13 +21,17 @@ jobs:
         with:
           python-version: '3.12'
       - run: node --check public/revision-hub.js && node --check public/dash-ai.js && node --check public/tracker.js && node --check public/workspace.js
-      - run: node tests/revision-hub-logic.cjs
+      - run: node tests/revision-hub-logic.cjs && node --check public/study-planner.js && node tests/study-planner-logic.cjs
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - run: |
           python -m http.server 8740 --directory public &
           python tests/revision-hub-smoke.py
+          python tests/study-planner-smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: revision-hub-test-screenshots
-          path: /tmp/revision-*.png
+          path: |
+            /tmp/revision-*.png
+            /tmp/planner-*.png
+

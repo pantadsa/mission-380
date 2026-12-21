@@ -101,6 +101,7 @@ const wsNav = Object.entries({
     [0, 'My Subjects', 'book'],
     [1, 'Tasks & Goals', 'tasks'],
     [16, 'Revision Hub', 'layers'],
+    [17, 'AI Study Planner', 'sparkles'],
   ],
   Planning: [
     [12, 'Calendar', 'calendar'],
@@ -1101,6 +1102,12 @@ setInterval(refreshNepalClock, 1000);
 document.addEventListener('visibilitychange', refreshNepalClock);
 
 function wsDashboard() {
+  if (tab === 17) {
+    queueMicrotask(() => {
+      if (ready && tab === 17) window.StudyPlanner?.mount(document.getElementById('view'));
+    });
+    return wsHead('AI Study Planner', 'Loading your planner…');
+  }
   // Compatibility with clients that still have the previous tracker.js renderer
   // cached. An unknown route used to fall back to Dashboard, even after tab 16
   // had been selected. Render the selected page after that renderer inserts
@@ -2711,5 +2718,6 @@ function wsNotes() {
  </section>`
   );
 }
+
 
 
