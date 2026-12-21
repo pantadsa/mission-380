@@ -196,10 +196,11 @@ function save(){
  status('Saving…')
  syncNow()
 }
-function refresh(){
+function refresh(initial=false){
  const open=Array.from(document.querySelectorAll('details'),d=>d.open)
  state=decode(records)
  forestRestore()
+ if(initial)restoreWorkspaceView()
  render()
  document.querySelectorAll('details').forEach((d,i)=>{if(i<open.length)d.open=open[i]})
 }
@@ -269,7 +270,7 @@ async function syncNow(){
     revision=remote.revision
     const initial=!ready
     ready=true
-    if(initial||changed)refresh()
+    if(initial||changed)refresh(initial)
     listenForTimer()
     $('#view').inert=false
     $('#warn').querySelector('a')?.remove()
@@ -320,7 +321,23 @@ function startSync(){
 const $=s=>document.querySelector(s),names=['Calculus II','DBMS','Operating Systems','Computer Graphics','Digital Logic','Java'],full=[names[0],'Database Management System',...names.slice(2,5),'Advanced Programming with Java'],codes=['MTH 210','CMP 222','CMP 232','CMP 234','ELX 110','CMP 228'],colors=['#b599ff','#62b7ff','#ffbe70','#55e6b4','#ff90a6','#88d4f4'],icons=['∫','▤','⚙','◇','01','☕'],today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kathmandu'}),types=['Unit test','Pre-board','University board']
 let state={done:{},tasks:{},exams:[['2026-12-28','2026-12-29','2026-12-31','2027-01-01','2027-01-04','2027-01-05'],[],[]]},tab=3,s=3,day=today(),exam=0
 const unit=(i,j)=>i===0&&j===5?7:j+1,keys=data.map((a,i)=>a.map((u,j)=>u.slice(1).map((_,k)=>i+'-'+j+'-'+k))),count=a=>a.filter(k=>state.done[k]).length,pct=(n,t)=>Math.round(1000*n/t)/10,rem=a=>pct(a.length-count(a),a.length)+'%',escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;'),bar=a=>'<div class=bar><i style="width:'+pct(count(a),a.length)+'%"></i></div>'
+// Remember navigation only for this authenticated UID and this browser tab.
+function rememberWorkspaceView(){
+ if(!ready||!owner)return
+ try{sessionStorage.setItem('m380.view.'+owner,JSON.stringify({tab,day,anchor:today(),s,exam}))}catch{}
+}
+function restoreWorkspaceView(){
+ try{
+  const v=JSON.parse(sessionStorage.getItem('m380.view.'+owner)||'null')
+  if(!v||!wsNav.some(n=>n.id===v.tab))return
+  tab=v.tab
+  if(typeof v.day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v.day)&&Number.isFinite(Date.parse(v.day)))day=v.day===v.anchor?today():v.day
+  if(Number.isInteger(v.s)&&v.s>=0&&v.s<names.length)s=v.s
+  if(Number.isInteger(v.exam)&&v.exam>=0&&v.exam<types.length)exam=v.exam
+ }catch{}
+}
 function render(){
+ rememberWorkspaceView()
  const oldCal=document.querySelector('.calgrid'),oldScroll=oldCal?.scrollLeft,oldMonth=oldCal?.dataset.month;
  navigation();forestTheme();
  const views={0:wsSubjectsPage,1:wsTasks,2:wsExams,3:wsDashboard,4:wsFocus,5:()=>wsHead('Google Classroom','Access your connected college courses and resources.')+classroomView(),6:()=>wsHead('AI Tools Hub','Your directory of external study and productivity tools.')+aiHub(),7:wsAchievements,8:wsTracker,9:wsAnalytics,15:wsNotes,10:wsHistoryPage,11:wsSettings,12:agenda,13:wsTimetable,14:wsRoutinePage};

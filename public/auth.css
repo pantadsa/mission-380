@@ -235,3 +235,28 @@
   .auth-side { padding-top: 12px }
   .auth-visual picture img { object-position: 60% 44% }
 }
+
+/* Keep the login form out of the first paint while restoring a saved session. */
+.session-loading {
+  --session-bg:#090e18;
+  --session-text:#f4f1e8;
+  --session-muted:#94a3b8;
+  --session-blue:#6b9aff;
+  position:fixed; inset:0; z-index:1000;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:22px; padding:24px; text-align:center;
+  background:var(--session-bg); color:var(--session-text);
+}
+.session-brand {display:flex; align-items:center; gap:12px; font-size:24px; font-weight:700; letter-spacing:-.04em;}
+.session-brand img {display:block; width:36px; height:36px;}
+.session-brand em {font-style:normal; color:#dbb77b;}
+.session-spinner {width:30px; height:30px; border:3px solid #2c3b53; border-right-color:var(--session-blue); border-radius:50%; animation:mission-session-spin .8s linear infinite;}
+.session-loading p {margin:0; max-width:330px; font-size:14px; line-height:1.6; color:var(--session-muted);}
+.session-loading button {border:1px solid var(--session-blue); background:transparent; color:var(--session-blue); border-radius:10px; padding:11px 18px; font:inherit; cursor:pointer;}
+@keyframes mission-session-spin {to {transform:rotate(360deg)}}
+@media(prefers-color-scheme:light) {
+  .session-loading {--session-bg:#f5f7fb; --session-text:#12203a; --session-muted:#52627a; --session-blue:#245cce;}
+  .session-brand em {color:#8b631d;}
+  .session-spinner {border-color:#dbe3ef; border-right-color:var(--session-blue);}
+}
+@media(prefers-reduced-motion:reduce) {.session-spinner {animation:none;}}

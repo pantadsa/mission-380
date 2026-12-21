@@ -58,6 +58,22 @@ const $=id=>document.getElementById(id);
 const form=$('auth-form'), submit=$('auth-submit'), registerLink=$('auth-link-password'), resend=$('auth-resend');
 let mode='signin', busy=false, initialized=false, pendingVerification=null, canLink=false;
 function message(text='',kind=''){notice.textContent=text;notice.dataset.kind=kind}
+function showGate(){
+ $('session-loading').hidden=true;$('tracker').hidden=true;$('gate').hidden=false;
+ document.title=(mode==='register'?'Create account':mode==='reset'?'Reset password':'Sign in')+' · Mission Study';
+}
+function showLoading(){
+ $('gate').hidden=true;$('tracker').hidden=true;$('session-loading').hidden=false;
+ $('session-status').textContent='Opening your workspace…';$('session-retry').hidden=true;
+ document.title='Mission Study';
+}
+function bootError(text){
+ $('session-status').textContent=text;$('session-retry').hidden=false;
+}
+function showWorkspace(){
+ $('gate').hidden=true;$('tracker').hidden=false;$('session-loading').hidden=true;
+ document.title='Mission Study · Academic workspace';
+}
 function controls(){
  const disabled=busy||!initialized||Boolean(active);
  submit.disabled=disabled;login.disabled=disabled;registerLink.disabled=disabled;resend.disabled=disabled;
@@ -119,25 +135,26 @@ async function action(fn){
 async function persistence(){await setPersistence(auth,$('auth-remember').checked?browserLocalPersistence:browserSessionPersistence)}
 async function activate(u){
  if(active)return;
- if(!u?.email){if(u)await signOut(auth);message('Choose a Google or email account with a valid email address.','error');return}
+ if(!u?.email){if(u)await signOut(auth);showGate();message('Choose a Google or email account with a valid email address.','error');return}
  const result=await u.getIdTokenResult(true);
- if(!['google.com','password'].includes(result.signInProvider)){await signOut(auth);message('Use Google or email and password to sign in.','error');return}
+ if(!['google.com','password'].includes(result.signInProvider)){await signOut(auth);showGate();message('Use Google or email and password to sign in.','error');return}
  if(!u.emailVerified){
-  if(!await authorized(u.email)){await signOut(auth);message('This account has not been invited. Use an authorized email.','error');return}
-  pendingVerification=u;
+  if(!await authorized(u.email)){await signOut(auth);showGate();message('This account has not been invited. Use an authorized email.','error');return}
+  showGate();pendingVerification=u;
   resend.hidden=false;
   message('Verify your email using the link in your inbox, then sign in again.','error');
   return;
  }
- if(!await checkInvitation(u)){await signOut(auth);message('This account has not been invited. Contact the workspace owner.','error');return}
+ if(!await checkInvitation(u)){await signOut(auth);showGate();message('This account has not been invited. Contact the workspace owner.','error');return}
  if(auth.currentUser?.uid!==u.uid||active)return;
  pendingVerification=null;resend.hidden=true;active=u;$('auth-password').value='';$('auth-confirm').value='';
  window.missionAccount=Object.freeze({displayName:u.displayName||(u.email===ownerEmail?'Aashish Pant':'Student'),legacyOwner:u.email===ownerEmail,provider:result.signInProvider});controls();login.disabled=true;submit.disabled=true;
  window.classroomRestore?.();
  document.querySelector('#account').textContent=u.email;
- const script=document.createElement('script');script.src='/tracker.js?v=planner1';
- script.onload=()=>{document.querySelector('#gate').hidden=true;document.querySelector('#tracker').hidden=false;document.title='Mission Study · Academic workspace'};
- script.onerror=()=>{message('Unable to load your workspace. Reload to retry.','error')};document.body.append(script);
+ showLoading();
+ const script=document.createElement('script');script.src='/tracker.js?v=sessionresume1';
+ script.onload=showWorkspace;
+ script.onerror=()=>bootError('Unable to load your workspace. Please try again.');document.body.append(script);
 }
 login.onclick=()=>action(async()=>{
  if(auth.currentUser&&!active)await signOut(auth);
@@ -195,7 +212,10 @@ onAuthStateChanged(auth,async u=>{
  if(active&&u?.uid!==active.uid){location.reload();return}
  if(busy)return;
  controls();
- if(!u){message();return}
- try{await activate(u)}catch(e){message(errorText(e),'error')}
-});
+ if(!u){showGate();message();return}
+ try{await activate(u)}catch(e){
+  if(!$('session-loading').hidden)bootError(errorText(e));
+  else message(errorText(e),'error')
+ }
+},e=>bootError(errorText(e)));
 

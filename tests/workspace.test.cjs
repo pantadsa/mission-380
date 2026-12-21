@@ -23,9 +23,9 @@ const doc={body:new E('body'),documentElement:new E('html'),activeElement:null,h
 let now=Date.parse('2026-12-19T10:00:00+05:45'),revision=1,writes=0,remote={};
 const seedDate='2026-12-18';
 remote={'x:session-seed1':{date:seedDate,subject:2,seconds:3600,start:'2026-12-18T12:00:00Z',finished:'2026-12-18T13:00:00Z',type:'Focus',goal:'Study OS',notes:'Paging'},'x:session-seed2':{date:'2026-12-19',subject:1,seconds:1800,start:'2026-12-19T02:00:00Z',finished:'2026-12-19T02:30:00Z',type:'Revision',notes:'DBMS'},'x:studyTarget':180,'d:0-0-0':true,'group':'A'};
-const store={};
+const store={}, sessionStore={ 'm380.view.test-owner':JSON.stringify({tab:12,day:seedDate,anchor:'2026-12-19',s:2,exam:1}) };
 const accountFetch=async(_,opts={})=>{if(opts.method==='POST'){const x=JSON.parse(opts.body);if(x.revision!==revision)return Response.json({}, {status:409});Object.assign(remote,x.patch);revision++;writes++;return Response.json({revision})}return Response.json({owner:'test-owner',revision,records:remote})};
-const ctx=vm.createContext({console,document:doc,Date:class extends Date{constructor(...a){super(...a.length?a:[now])}static now(){return now}},structuredClone,Response,AbortSignal,URL,Blob,Math,Set,Map,crypto:{randomUUID,getRandomValues:a=>webcrypto.getRandomValues(a)},accountFetch,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v},removeItem:k=>delete store[k]},setInterval:()=>0,setTimeout:()=>0,clearTimeout:()=>{},addEventListener:()=>{},scrollTo:()=>{},queueMicrotask:fn=>fn(),matchMedia:()=>({matches:false}),confirm:()=>true,alert:(e)=>{throw Error(e)},window:null});ctx.window=ctx;ctx.globalThis=ctx;
+const ctx=vm.createContext({console,document:doc,Date:class extends Date{constructor(...a){super(...a.length?a:[now])}static now(){return now}},structuredClone,Response,AbortSignal,URL,Blob,Math,Set,Map,crypto:{randomUUID,getRandomValues:a=>webcrypto.getRandomValues(a)},accountFetch,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v},removeItem:k=>delete store[k]},sessionStorage:{getItem:k=>sessionStore[k]??null,setItem:(k,v)=>{sessionStore[k]=v}},setInterval:()=>0,setTimeout:()=>0,clearTimeout:()=>{},addEventListener:()=>{},scrollTo:()=>{},queueMicrotask:fn=>fn(),matchMedia:()=>({matches:false}),confirm:()=>true,alert:(e)=>{throw Error(e)},window:null});ctx.window=ctx;ctx.globalThis=ctx;
 const run=s=>vm.runInContext(s,ctx);
 const wait=()=>new Promise(r=>setImmediate(r));
 vm.runInContext(fs.readFileSync('public/workspace.js','utf8'),ctx,{filename:'workspace.js'});
@@ -33,6 +33,11 @@ vm.runInContext(fs.readFileSync('public/tracker.js','utf8'),ctx,{filename:'track
 (async()=>{
  for(let i=0;i<25&&!run('ready');i++)await wait();
  assert(run('ready'), 'initial account sync failed: '+els.sync.textContent);
+ assert.equal(run('tab'),12);assert.equal(run('day'),seedDate);assert.equal(run('s'),2);assert.equal(run('exam'),1);
+ run('go(3)');assert.equal(JSON.parse(sessionStore['m380.view.test-owner']).tab,3);
+ run("sessionStorage.setItem('m380.view.other-owner',JSON.stringify({tab:17}));restoreWorkspaceView()");assert.equal(run('tab'),3);
+ run('s=3;exam=0;render()');
+ console.log('PASS refresh resumes last page and date for the current UID');
  assert.equal(run('wsTotals().total'),5400);
  assert.equal(run('wsTotals().daily'),1800);
  assert.equal(run('wsTotals().count'),2);
