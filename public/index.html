@@ -12,12 +12,12 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js" crossorigin>
 <link rel="preload" href="/tracker.js?v=securefast1" as="script">
-<link rel="stylesheet" href="/workspace.css?v=classlabels1">
+<link rel="stylesheet" href="/workspace.css?v=credit1">
 <link rel="stylesheet" href="/flip-clock.css?v=forest1">
 <link rel="icon" type="image/svg+xml" href="/summit.svg">
 <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/midnight.css?v=blue1">
-<link rel="stylesheet" href="/auth.css?v=sessionresume1">
+<link rel="stylesheet" href="/auth.css?v=credit1">
 <link rel="stylesheet" href="/revision-hub.css?v=revision-ai3">
 <link rel="stylesheet" href="/study-planner.css?v=planner1">
 </head>
@@ -64,7 +64,7 @@
       <button id="auth-resend" class="auth-link-account" type="button" hidden>Resend verification email</button>
       <p id="notice" role="status" aria-live="polite"></p>
       <p class="auth-switch"><span id="auth-switch-label">New here?</span> <button id="auth-switch" type="button" class="auth-link">Create an account</button></p>
-      <footer class="auth-footer"><span class="auth-lock" aria-hidden="true"></span> Private workspace · By invitation only</footer>
+      <footer class="auth-footer"><span class="auth-lock" aria-hidden="true"></span> Private workspace · By invitation only<span class="auth-credit">Designed by <strong>Aashish Pant</strong></span></footer>
     </div>
   </div>
 </main>
@@ -77,7 +77,7 @@
  </aside>
  <div class="ws-workspace">
   <header class="ws-topbar"><div class="ws-breadcrumb"><button id="ws-menu" aria-controls="drawer" class="ws-menu" aria-label="Open navigation" aria-expanded="false" onclick="wsSidebarToggle()">☰</button><strong id="ws-page-label">Dashboard</strong></div><div class="ws-top-actions"><button id="active-session" hidden onclick="go(4)"><span id="ws-live-status"></span><span id="ws-live-time"></span></button><time id="top-date"></time><button class="ws-command-trigger" onclick="forestCommand()" title="Jump to a page" aria-keyshortcuts="Control+k Meta+k"><span class="ws-command-symbol">⌕</span><span>Jump to</span> <kbd aria-hidden="true">Ctrl K</kbd></button><button id="sync" onclick="syncNow()" aria-live="polite">Connecting…</button><button class="ws-top-settings" onclick="go(11)" aria-label="Settings" title="Settings">⚙</button></div></header>
-  <main id="workspace-main"><div id="warn" role="status"></div><div id="view" tabindex="-1" aria-label="Workspace content"><div class="ws-skeleton-page" aria-busy="true" aria-label="Loading your workspace"><div class="ws-skeleton ws-skeleton-title"></div><div class="ws-skeleton ws-skeleton-subtitle"></div><div class="ws-skeleton-grid"><div class="ws-skeleton"></div><div class="ws-skeleton"></div><div class="ws-skeleton"></div></div><div class="ws-skeleton ws-skeleton-large"></div></div></div><span id="account" hidden></span><div id="feedback" role="status"></div></main>
+  <main id="workspace-main"><div id="warn" role="status"></div><div id="view" tabindex="-1" aria-label="Workspace content"><div class="ws-skeleton-page" aria-busy="true" aria-label="Loading your workspace"><div class="ws-skeleton ws-skeleton-title"></div><div class="ws-skeleton ws-skeleton-subtitle"></div><div class="ws-skeleton-grid"><div class="ws-skeleton"></div><div class="ws-skeleton"></div><div class="ws-skeleton"></div></div><div class="ws-skeleton ws-skeleton-large"></div></div></div><footer class="ws-designer-credit">Designed by <strong>Aashish Pant</strong></footer><span id="account" hidden></span><div id="feedback" role="status"></div></main>
  </div>
  <nav id="ws-mobile-nav" aria-label="Mobile navigation"></nav>
  <dialog id="taskModal" aria-label="Edit plan"></dialog><dialog id="hubModal" aria-label="Edit tools"></dialog><dialog id="forestModal" aria-label="Workspace actions"></dialog>

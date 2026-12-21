@@ -810,3 +810,7 @@ fieldset legend{color:var(--muted)}
  .day-periods .period-details { display:block; margin:2px 0 0; font-size:11px; line-height:1.35 }
  .day-periods li:last-child { padding-bottom:0 }
 }
+
+/* Attribution sits after page content, above the mobile navigation safe area. */
+.ws-designer-credit { margin-top:28px; padding:16px 8px 4px; border-top:1px solid var(--border-soft); text-align:center; color:var(--muted); font-size:12px; line-height:1.5; }
+.ws-designer-credit strong { color:var(--text); font-weight:600; }

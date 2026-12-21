@@ -260,3 +260,7 @@
   .session-spinner {border-color:#dbe3ef; border-right-color:var(--session-blue);}
 }
 @media(prefers-reduced-motion:reduce) {.session-spinner {animation:none;}}
+
+/* Designer attribution, kept discreet in the existing private-workspace footer. */
+.auth-credit { flex-basis:100%; text-align:center; font-size:12px; line-height:1.5; }
+.auth-credit strong { color:var(--text); font-weight:600; }
